@@ -3,7 +3,7 @@
 [![Report PDF](https://img.shields.io/badge/Report-3--Page%20PDF-0B3C5D)](report/report.pdf)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Reproducibility bundle, raw benchmark data, plotting code, vector figures, and the **3-page evidence-based report** ([`report/report.pdf`](report/report.pdf)) evaluating long-range $1/r^6$ dispersion (LJPME) accuracy, throughput, and liquid–vapor surface tension across **three modern GPU MD packages**:
+Reproducibility bundle, raw benchmark data, plotting code, vector figures, and the ** evidence-based report** ([`report/report.pdf`](report/report.pdf)) evaluating long-range $1/r^6$ dispersion (LJPME) accuracy, throughput, and liquid–vapor surface tension across **three modern GPU MD packages**:
 
 1. **ParticleDynamics v1.0.5** (Julia 1.12.7, `CUDA.jl` 6.5.1, FP32 + deterministic `:fixed64` force accumulation, `:df64` SETTLE, fused GPU dual-mesh `DispersionESP` & `DispersionPME`)
 2. **OpenMM 8.4 + NVIDIA cuPotential 0.3.5** (`CUDA` mixed precision, `Prolate` and `PME` GPU LJPME kernels at fixed `ewaldErrorTolerance = 5e-4`)
