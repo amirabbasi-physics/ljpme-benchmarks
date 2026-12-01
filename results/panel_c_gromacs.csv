@@ -1,0 +1,7 @@
+engine,case,mode,rc_nm,rc_inv2,fs_nm,rtol_lj,mesh,prod_ns,n_samples,gamma_mNm,gamma_sem_mNm,T_K,ns_per_day
+gromacs_2026.2_gpu,gmx_pshift_rc0.90,pshift,0.90,1.234568,0.12,0,40x40x144,3.00,30001,54.9214,0.9478,299.963,2126.56
+gromacs_2026.2_gpu,gmx_fswitch_rc1.00,fswitch,1.00,1.000000,0.12,0,40x40x144,3.00,30001,55.2498,0.5560,300.034,1920.66
+gromacs_2026.2_gpu,gmx_fswitch_rc1.50,fswitch,1.50,0.444444,0.12,0,40x40x144,3.00,30001,59.6148,0.7270,299.938,1403.91
+gromacs_2026.2_gpu,gmx_fswitch_rc2.00,fswitch,2.00,0.250000,0.12,0,40x40x144,3.00,30001,59.9913,0.7579,300.004,895.59
+gromacs_2026.2_gpu,gmx_ljpme_fs0.10_rt1e-3_rc1,ljpme,1.00,0.000000,0.10,0.001,48x48x160,1.00,10001,60.6613,0.6566,299.906,95.69
+gromacs_2026.2_gpu,gmx_ljpme_fs0.12_rt1e-2_rc1,ljpme,1.00,0.000000,0.12,0.01,40x40x144,1.00,10001,61.2110,0.9891,300.071,139.21

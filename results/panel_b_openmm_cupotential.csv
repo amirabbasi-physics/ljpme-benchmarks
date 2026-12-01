@@ -1,0 +1,13 @@
+engine,system,mode,rc_nm,fs_nm,tol,mesh,nsteps,steps_per_s,ns_per_day,hour_per_ns
+openmm_cupo_0.3.5,bulk_4096,prolate_fswitch,0.90,0.00,0.0005,cupo_Prolate_tol0.0005,15000,12394.56,2141.7793,0.011206
+openmm_cupo_0.3.5,bulk_4096,prolate_ljpme5e4,0.90,0.00,0.0005,cupo_Prolate_tol0.0005,12000,10111.08,1747.1953,0.013736
+openmm_cupo_0.3.5,bulk_4096,pme_ljpme5e4,0.90,0.00,0.0005,cupo_PME_tol0.0005,12000,8177.63,1413.0942,0.016984
+openmm_cupo_0.3.5,bulk_4096,prolate_fswitch,1.00,0.00,0.0005,cupo_Prolate_tol0.0005,15000,9085.55,1569.9825,0.015287
+openmm_cupo_0.3.5,bulk_4096,prolate_ljpme5e4,1.00,0.00,0.0005,cupo_Prolate_tol0.0005,12000,8238.11,1423.5461,0.016859
+openmm_cupo_0.3.5,bulk_4096,pme_ljpme5e4,1.00,0.00,0.0005,cupo_PME_tol0.0005,12000,7148.90,1235.3302,0.019428
+openmm_cupo_0.3.5,bulk_4096,prolate_fswitch,1.25,0.00,0.0005,cupo_Prolate_tol0.0005,15000,3548.75,613.2245,0.039137
+openmm_cupo_0.3.5,bulk_4096,prolate_ljpme5e4,1.25,0.00,0.0005,cupo_Prolate_tol0.0005,12000,3302.01,570.5867,0.042062
+openmm_cupo_0.3.5,bulk_4096,pme_ljpme5e4,1.25,0.00,0.0005,cupo_PME_tol0.0005,12000,3201.65,553.2446,0.043380
+openmm_cupo_0.3.5,bulk_4096,prolate_fswitch,1.50,0.00,0.0005,cupo_Prolate_tol0.0005,15000,2776.81,479.8323,0.050017
+openmm_cupo_0.3.5,bulk_4096,prolate_ljpme5e4,1.50,0.00,0.0005,cupo_Prolate_tol0.0005,12000,2518.45,435.1879,0.055149
+openmm_cupo_0.3.5,bulk_4096,pme_ljpme5e4,1.50,0.00,0.0005,cupo_PME_tol0.0005,12000,2459.78,425.0494,0.056464

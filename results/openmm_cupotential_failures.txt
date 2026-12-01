@@ -1,0 +1,12 @@
+Verified OpenMM 8.4 + NVIDIA cuPotential 0.3.5 runtime failures (RTX 3090, CUDA 13.0):
+
+1. Panel B bulk_4096 (4.967 x 4.967 x 4.967 nm), rc = 1.75 nm & rc = 2.00 nm:
+   - All modes (prolate_fswitch, prolate_ljpme5e4, pme_ljpme5e4) fail during initialization:
+     cuPo cell grid dimensions (2 x 2 x 2) are rejected because cuPotential requires >= 3 x 3 x 3 cells.
+
+2. Panel B droplet_4096 (10.0 x 10.0 x 10.0 nm water droplet in vacuum), rc = 0.90..2.00 nm:
+   - All modes terminate with CUDA illegal instruction / __trap() inside cupo_cell_list_execute
+     (exit code -11 / CUDA_ERROR_ILLEGAL_INSTRUCTION) during initial neighbor/cell-list execution.
+
+3. Panel C slab_2700 (4.50 x 4.50 x 16.00 nm planar liquid-vapor slab), rc = 1.00 nm:
+   - Prolate LJPME (tol = 5e-4) terminates with the same CUDA __trap() inside cupo_cell_list_execute.

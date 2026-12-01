@@ -1,0 +1,279 @@
+\documentclass[8pt,letterpaper,twocolumn]{extarticle}
+
+\usepackage[margin=0.44in,top=0.38in,bottom=0.40in,columnsep=0.18in]{geometry}
+\usepackage{newtxtext,newtxmath}
+\linespread{0.97}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{stfloats}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\definecolor{navy}{HTML}{0B3C5D}
+\definecolor{slate}{HTML}{334155}
+\definecolor{tint}{HTML}{F2F6FA}
+\definecolor{rulecol}{HTML}{CBD5E0}
+\definecolor{accent}{HTML}{0072B2}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=accent,
+  citecolor=navy,
+  pdftitle={Fair Accuracy-Conditioned Evaluation of Long-Range Lennard-Jones Dispersion Methods on GPU},
+  pdfauthor={Amir Abbasi}
+}
+
+\titleformat{\section}{\normalfont\fontsize{8.9}{10.0}\selectfont\bfseries\color{navy}}{\thesection.}{0.36em}{}[\vspace{0.8pt}{\color{rulecol}\titlerule[0.45pt]}]
+\titlespacing*{\section}{0pt}{4.2pt}{2.2pt}
+\titleformat{\subsection}{\normalfont\fontsize{8.2}{9.4}\selectfont\bfseries\color{slate}}{\thesubsection}{0.35em}{}
+\titlespacing*{\subsection}{0pt}{3.0pt}{1.3pt}
+
+\captionsetup{font={scriptsize},labelfont={bf,color=navy},skip=2pt}
+\setlength{\textfloatsep}{4.0pt plus 1.0pt minus 1.0pt}
+\setlength{\dbltextfloatsep}{4.5pt plus 1.0pt minus 1.0pt}
+\setlength{\floatsep}{3.5pt plus 0.8pt minus 0.8pt}
+\setlength{\dblfloatsep}{3.8pt plus 0.8pt minus 0.8pt}
+\setlength{\intextsep}{4.0pt plus 0.8pt minus 0.8pt}
+\setlength{\parskip}{0.9pt}
+
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{6}
+\setcounter{dbltopnumber}{3}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.90}
+\renewcommand{\textfraction}{0.04}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\dblfloatpagefraction}{0.92}
+
+\pagestyle{plain}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\newcommand{\PD}{ParticleDynamics}
+\newcommand{\GMX}{GROMACS}
+\newcommand{\OMM}{OpenMM}
+\newcommand{\cuPo}{\texttt{cuPotential}}
+\newcommand{\repoURL}{https://github.com/amirabbasi-physics/ljpme-section-s6-benchmarks}
+
+\begin{document}
+
+\twocolumn[
+\begin{@twocolumnfalse}
+\vspace*{-13pt}
+{\noindent\fontsize{12.5}{14.4}\selectfont\bfseries\color{navy}%
+Resolving the Long-Range Dispersion Speed--Accuracy Trade-Off on GPU:\\
+A Fair, Parameter-Matched Benchmark of ParticleDynamics v1.0.5, OpenMM~8.4 + cuPotential~0.3.5, and GROMACS~2026.2}
+\vspace{2.5pt}
+
+{\noindent\footnotesize\textbf{Amir Abbasi} \hfill December 1, 2026 \quad$\cdot$\quad Reproducibility repository: \href{\repoURL}{\texttt{github.com/amirabbasi-physics/ljpme-section-s6-benchmarks}}}
+\vspace{3.2pt}
+
+\noindent\fcolorbox{rulecol}{tint}{%
+\begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+\fontsize{7.6}{8.95}\selectfont\setlength{\parskip}{1.4pt}
+\textbf{\color{navy}Abstract.}
+Carlson \emph{et al.} (\emph{J.~Phys.~Chem.~Lett.} 2024, \emph{15}, 6325--6333, SI Section~S6 / Fig.~S5) exposed a severe dilemma for lattice-summed $1/r^6$ dispersion (LJPME): standard $P=4$ B-spline grids ($h = 0.12\text{ nm}$) introduce oscillatory long-range force errors with spurious repulsive sign inversions, while halving the grid to $0.06\text{ nm}$ collapses throughput because \GMX{} executes LJPME reciprocal space on the CPU.
+Here we benchmark three modern packages---\textbf{\PD{} v1.0.5}, \textbf{\OMM{}~8.4 + NVIDIA \cuPo{}~0.3.5}, and \textbf{\GMX{}~2026.2 GPU}---on identical structures and a single NVIDIA RTX~3090 across all three Section~S6 panels (two-Argon force accuracy, 4{,}096-water bulk and droplet NVT wall time, and 2{,}700-water planar slab surface tension $\gamma_{lv}$).
+To make every speedup claim self-explanatory and fair, comparisons are stratified into explicit accuracy regimes: iso-grid ($P=4$ PME), iso-tolerance ($\mathrm{tol}=5\times10^{-4}$), matched force-switch baselines, and high-accuracy spectral tiers.
+\textbf{(1)~Panel~A ($r_c=1.0\text{ nm}$, $d\ge1.5\text{ nm}$):} \PD{} \texttt{DispersionPME} reproduces \GMX{}'s exact error ($5.44\times10^{-3}$ at $h=0.12\text{ nm}$; $5.68\times10^{-4}\text{ kJ/(mol}\cdot\text{nm)}$ at $h=0.06\text{ nm}$), whereas \PD{} \texttt{DispersionESP} cuts peak error by \textbf{2.34$\times$} at iso-tolerance ($\mathrm{tol}=5\times10^{-4}$, $P=4$), by \textbf{170$\times$} at default $\mathrm{tol}=10^{-4}$ ($P=6$, $3.20\times10^{-5}$), and by \textbf{2{,}446$\times$} at $\mathrm{tol}=10^{-5}$ ($P=7$, $2.22\times10^{-6}$, \textbf{0} repulsive sign flips).
+\textbf{(2)~Panel~B ($r_c=1.0\text{ nm}$):} Under iso-grid $P=4$ LJPME, \PD{} beats \GMX{} by \textbf{3.99$\times$}--\textbf{22.3$\times$} in bulk (1{,}562 vs.\ 392 and 1{,}096 vs.\ 49.1~ns/day) and \textbf{22.7$\times$}--\textbf{58.0$\times$} in the droplet (1{,}177 vs.\ 51.8 and 196 vs.\ 3.38~ns/day). At iso-tolerance ($\mathrm{tol}=5\times10^{-4}$), \PD{} \texttt{DispersionESP} outperforms \OMM{}+\cuPo{} Prolate by \textbf{1.19$\times$} in bulk at $r_c=1.0\text{ nm}$ (1{,}693 vs.\ 1{,}424~ns/day; \textbf{2.38$\times$} at $r_c=1.5\text{ nm}$) at 2.34$\times$ lower force error; default $\mathrm{tol}=10^{-4}$ stays \textbf{1.05$\times$} faster than \cuPo{} Prolate at \textbf{170$\times$} lower error (\textbf{30.3$\times$} faster than \GMX{} $0.06\text{ nm}$ in bulk and \textbf{363$\times$} faster in the droplet at \textbf{17.8$\times$} lower error). Meanwhile, \cuPo{}~0.3.5 fails for $r_c\ge1.75\text{ nm}$ in bulk and crashes (CUDA \texttt{\_\_trap()}) on all droplet and slab runs.
+\textbf{(3)~Panel~C:} Finite-cutoff fits recover Carlson \emph{et al.}'s $\gamma_\infty=61.88\text{ mN/m}$ (\PD{} $61.68\pm0.67$, \GMX{} $62.11\pm0.85\text{ mN/m}$), and \PD{} lattice dispersion reproduces $\gamma_\infty$ directly ($61.21\pm0.65$ to $62.92\pm0.43\text{ mN/m}$ across tiers) at \textbf{11.7$\times$}--\textbf{16.4$\times$} \GMX{}'s Fig.~S5c slab throughput (1{,}119--1{,}573 vs.\ 95.7~ns/day).
+\end{minipage}%
+}
+\vspace{3.0pt}
+\end{@twocolumnfalse}
+]
+
+% Table 1 anchored cleanly at bottom of Page 1
+\begin{table*}[b]
+\centering
+\caption{\textbf{Parameter-Matching and Fairness Protocol across the Three Packages.} Every tested mode is assigned to an explicit comparison stratum so readers can see why each package setting was selected and under what exact accuracy and thermostat conditions each speedup is gained.}
+\label{tab:fairness}
+\fontsize{6.6}{7.5}\selectfont
+\renewcommand{\arraystretch}{0.92}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabularx}{\textwidth}{@{}L{2.10cm}L{2.32cm}L{4.12cm}L{2.22cm}Y@{}}
+\toprule
+\textbf{Package / Build} & \textbf{Mode Tag} & \textbf{Dispersion \& Electrostatics Settings} & \textbf{Thermostat / Precision} & \textbf{Fairness Rationale (Why Setting Was Chosen)} \\
+\midrule
+\multirow{3}{*}{\parbox{2.1cm}{\textbf{GROMACS 2026.2}\\GPU (\texttt{-nb gpu},\\10 OpenMP thr.)}}
+  & \texttt{fswitch} & Force-switch ($r_s=r_c-0.1$), Coul.\ PME ($h=0.12\text{ nm}, P=4, \mathrm{rt}=10^{-5}$), GPU & V-rescale ($\tau_T=0.2\text{ ps}$), FP32 & Reference full-GPU truncated baseline (\texttt{-pme gpu -update gpu -notunepme}). \\
+  & \texttt{ljpme\_fs012} & LJPME $h=0.12\text{ nm}$ ($42^3$/$84^3$), $P=4$, $\mathrm{rt}_{\mathrm{LJ}}=10^{-2}$ (CPU PME) & V-rescale ($\tau_T=0.2\text{ ps}$), FP32 & Standard Carlson \emph{et al.} Fig.~S5a/b setting (\texttt{-pme auto}; no GPU LJPME kernel in 2026.2). \\
+  & \texttt{ljpme\_fs006} & LJPME $h=0.06\text{ nm}$ ($84^3$/$168^3$), $P=4$, $\mathrm{rt}_{\mathrm{LJ}}=10^{-2}$ (CPU PME) & V-rescale ($\tau_T=0.2\text{ ps}$), FP32 & Refined Carlson \emph{et al.} Fig.~S5a/b setting targeting $\sim10\times$ lower force error. \\
+\midrule
+\multirow{3}{*}{\parbox{2.1cm}{\textbf{OpenMM 8.4 +}\\\textbf{cuPotential 0.3.5}\\(\texttt{CUDA} mixed)}}
+  & \texttt{prolate\_fswitch} & Switch ($r_s=r_c-0.1$), Coul.\ \cuPo{} Prolate ($\mathrm{tol}=5\times10^{-4}$), GPU & LangevinMiddle ($\gamma=1\text{ ps}^{-1}$) & Truncated GPU baseline for \OMM{}+\cuPo{} using its native Prolate solver. \\
+  & \texttt{prolate\_ljpme5e4} & \cuPo{} \texttt{Prolate} LJPME ($\mathrm{tol}=5\times10^{-4}$ hardcoded in 0.3.5), GPU & LangevinMiddle ($\gamma=1\text{ ps}^{-1}$) & Fast GPU Prolate LJPME path; tolerance cannot be tightened below $5\times10^{-4}$ in 0.3.5. \\
+  & \texttt{pme\_ljpme5e4} & \cuPo{} \texttt{PME} LJPME ($\mathrm{tol}=5\times10^{-4}$), GPU & LangevinMiddle ($\gamma=1\text{ ps}^{-1}$) & Higher-accuracy B-spline GPU LJPME path at the same fixed $5\times10^{-4}$ tolerance. \\
+\midrule
+\multirow{6}{*}{\parbox{2.1cm}{\textbf{ParticleDynamics}\\\textbf{v1.0.5} (Julia 1.12.7,\\CUDA.jl 6.5.1,\\FP32+\texttt{:fixed64})}}
+  & \texttt{fswitch\_pme\_fs0.12} & Force-switch ($r_s=r_c-0.1$), Coul.\ PME ($h=0.12\text{ nm}, P=4, \mathrm{rt}=10^{-5}$) & CSVR ($\tau_T=0.2\text{ ps}$), \texttt{:df64} & \textbf{Stratum IV (Iso-GMX fswitch):} exact grid, order, switch, and thermostat match to \GMX{}. \\
+  & \texttt{fswitch\_tol5e-4} & Force-switch ($r_s=r_c-0.1$), Coul.\ ESP ($\mathrm{tol}=5\times10^{-4}, P=4$) & BAOABFast ($\gamma=1\text{ ps}^{-1}$) \& CSVR & \textbf{Stratum IV (Iso-cuPo fswitch):} matches \cuPo{} tolerance and Langevin thermostat. \\
+  & \texttt{dpme\_p4\_fs0.12/0.06} & Fused GPU \texttt{DispersionPME} ($h=0.12/0.06\text{ nm}, P=4, \mathrm{rt}_{\mathrm{LJ}}=10^{-2}$) & CSVR ($\tau_T=0.2\text{ ps}$), dual-mesh & \textbf{Stratum I (Iso-Grid vs.\ GMX):} identical force error to \GMX{} LJPME; isolates GPU speed. \\
+  & \texttt{desp\_auto5e-4} & Fused GPU \texttt{DispersionESP} ($\mathrm{tol}=5\times10^{-4}, P=4$, grid $27^3$/$54^3$) & BAOABFast ($\gamma=1\text{ ps}^{-1}$) \& CSVR & \textbf{Stratum II (Iso-Tol vs.\ cuPo):} identical tolerance and Langevin thermostat as \cuPo{}. \\
+  & \texttt{desp\_auto1e-4} & Fused GPU \texttt{DispersionESP} ($\mathrm{tol}=10^{-4}, P=6$, grid $30^3$/$60^3$) & BAOABFast ($\gamma=1\text{ ps}^{-1}$) \& CSVR & \textbf{Stratum III (Default production):} suppresses Carlson \emph{et al.} oscillations on GPU. \\
+  & \texttt{desp\_auto1e-5} & Fused GPU \texttt{DispersionESP} ($\mathrm{tol}=10^{-5}, P=7$, grid $36^3$/$70^3$) & BAOABFast ($\gamma=1\text{ ps}^{-1}$) & \textbf{Stratum III (Zero-artifact tier):} achieves $0$ spurious repulsive flips over $(1.0,4.0]\text{ nm}$. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{Motivation and Problem Statement}
+
+In homogeneous liquids, truncating Lennard-Jones (LJ) dispersion at $r_c \approx 0.9\text{--}1.0\text{ nm}$ can be compensated analytically via an isotropic mean-field tail correction.
+In inhomogeneous systems---nanodroplets, membranes, solid--liquid interfaces, and liquid--vapor slabs---the uniform-density assumption fails, and finite cutoffs underestimate pure SPC/E water surface tension by $6\text{--}7\text{ mN/m}$ ($\sim 10\%$)~\cite{carlson2024}.
+Lattice-summed $1/r^6$ dispersion (LJPME) formally recovers the $r_c\to\infty$ limit, yet Carlson \emph{et al.}~\cite{carlson2024} (SI Section~S6, Fig.~S5) uncovered a striking accuracy--speed dilemma in standard $P=4$ B-spline LJPME: at Fourier spacing $h = 0.12\text{ nm}$, reciprocal pairwise LJ forces oscillate around zero and flip sign to become \emph{unphysically repulsive} beyond $r_c$, whereas refining the grid to $h = 0.06\text{ nm}$ increases FFT volume by $8\times$ and degrades wall time by one to two orders of magnitude when reciprocal dispersion runs on the CPU.
+
+Modern GPU engines attack this problem differently: \GMX{}~2026.2 still executes LJPME reciprocal space on CPU OpenMP threads (\texttt{-pme auto}), NVIDIA \cuPo{}~0.3.5 (an \OMM{}~8.4 CUDA plugin) adds GPU \texttt{Prolate} and \texttt{PME} LJPME kernels locked to $\mathrm{tol}=5\times10^{-4}$, and \PD{}~v1.0.5 fuses electrostatic and dispersion reciprocal evaluation on a single GPU dual-mesh supporting both standard $P=4$ \texttt{DispersionPME} and spectral prolate-window \texttt{DispersionESP} ($P\in\{4,6,7\}$).
+Because each package exposes distinct accuracy knobs, raw throughput ratios are misleading unless paired directly with measured force errors and matched simulation settings.
+Here we present an evidence-based, strictly three-package evaluation across all three panels of Carlson \emph{et al.} Fig.~S5, separating algorithmic accuracy gains from GPU execution speedups.
+
+\section{Experimental Setup and Fairness Protocol}
+
+\noindent\textbf{Hardware and shared systems.}
+All runs executed on one workstation with an NVIDIA GeForce RTX~3090 (24~GiB, Driver~580.173.02 / CUDA~13.0) and an Intel Core i9-10900 CPU (10~cores / 20~threads), sharing identical force-field parameters, topologies, and equilibrated initial \texttt{.gro} states (generated by \texttt{scripts/panel\_b\_gromacs.py} and \texttt{panel\_c\_gromacs.py}; raw outputs archived in \texttt{results/}):
+\begin{itemize}[leftmargin=1.05em,itemsep=0.5pt,topsep=1.0pt,parsep=0pt]
+  \item \textbf{Panel~A (Two-Argon vacuum force scan):} Two uncharged Argon atoms ($C_6 = 6.2647225\times10^{-3}\text{ kJ}\cdot\text{nm}^6/\text{mol}$, $C_{12} = 9.847044\times10^{-6}\text{ kJ}\cdot\text{nm}^{12}/\text{mol}$; $\sigma = 0.340984\text{ nm}$, $\varepsilon = 0.996409\text{ kJ/mol}$) in a $10\times10\times20\text{ nm}$ periodic box. Atom~1 is fixed; atom~2 moves along $z$ over $d\in[0.40,4.00]\text{ nm}$ ($\Delta d=0.01\text{ nm}$, $361$ points) at $r_c\in\{0.9,1.0,1.2,1.5,2.0,2.5\}\text{ nm}$, evaluated against exact analytic $F_{\mathrm{LJ}}(d)$.
+  \item \textbf{Panel~B (4{,}096 SPC/E water NVT wall time):} Shared \texttt{bulk\_4096.gro} ($4.967^3\text{ nm}$, $\rho=0.999\text{ g/cm}^3$) and \texttt{droplet\_4096.gro} ($10.0^3\text{ nm}$ droplet in vacuum); $\sigma_{\mathrm{O}}=0.316557\text{ nm}$, $\varepsilon_{\mathrm{O}}=0.650194\text{ kJ/mol}$, $q_{\mathrm{O}}=-0.8476\,e$, $q_{\mathrm{H}}=+0.4238\,e$, rigid SETTLE ($d_{\mathrm{OH}}=0.1\text{ nm}$, $d_{\mathrm{HH}}=0.1632993\text{ nm}$), $T=300\text{ K}$, $\Delta t=2\text{ fs}$, sweeping $r_c\in\{0.90,1.00,1.25,1.50,1.75,2.00\}\text{ nm}$ with dispersion correction off.
+  \item \textbf{Panel~C (Pure SPC/E surface tension $\gamma_{lv}$):} Shared 2{,}700-water planar liquid--vapor slab in $4.50\times4.50\times16.00\text{ nm}$ ($\sim4.0\text{ nm}$ liquid + $12.0\text{ nm}$ vapor gap, matching Carlson \emph{et al.} Table~S4c's $L_z=16\text{ nm}$ slab while keeping $L_x/2=2.25\text{ nm}>r_c+\text{skin}$ at $r_c=2.0\text{ nm}$). Tension $\gamma_{lv}=(L_z/2)\langle P_{zz}-(P_{xx}+P_{yy})/2\rangle$ is averaged over $3.0\text{ ns}$ ($1.0\text{ ns}$ for CPU-bound \GMX{} LJPME) after $100\text{ ps}$ re-equilibration, with 10-block SEM.
+\end{itemize}
+
+\noindent\textbf{Why each setting was chosen (four fairness strata).}
+Table~\ref{tab:fairness} defines our matching protocol.
+In \GMX{}~2026.2, \texttt{-notunepme} locks exact Fourier grids ($42^3$ bulk, $84^3$ droplet at $h=0.12\text{ nm}$) under \texttt{V-rescale} ($\tau_T=0.2\text{ ps}$); in \OMM{}+\cuPo{}~0.3.5, \texttt{ewaldErrorTolerance} is locked to $5\times10^{-4}$ under \texttt{LangevinMiddle} ($\gamma=1\text{ ps}^{-1}$).
+To verify thermostat choice never confounds speedups, \PD{}~v1.0.5 was timed with \emph{both} \texttt{CSVR} ($\tau_T=0.2\text{ ps}$, matching \GMX{}) and \texttt{BAOABFast} ($\gamma=1\text{ ps}^{-1}$, matching \OMM{}); at $r_c=1.0\text{ nm}$ they agree within $0.1\text{--}1.2\%$ across all six bulk/droplet pairs ($1{,}686.5$ vs.\ $1{,}692.9\text{ ns/day}$ bulk; $1{,}574.6$ vs.\ $1{,}587.1\text{ ns/day}$ droplet; median $0.8\%$ across all 36 cutoff pairs).
+All \PD{} runs enforce deterministic \texttt{:fixed64} force accumulation and \texttt{:df64} SETTLE throughout.
+
+% Figure 1: Top of Page 2
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.71\textwidth]{../figures/s6_fig1_panel_a_argon_forces.pdf}
+\caption{\textbf{Panel~A (Replica of Carlson \emph{et al.} Fig.~S5a): Two-Argon LJ force accuracy in vacuum ($10\times10\times20\text{ nm}$).} Solid curves indicate attractive forces ($F>0$); dashed segments mark unphysical repulsive oscillations ($F<0$) beyond $r_c$. Callouts report peak error $\max|\Delta F|$ over $d\in[1.5,4.0]\text{ nm}$ ($n=251$) and repulsive sign flips over $d\in(1.0,4.0]\text{ nm}$ ($n=300$) at $r_c=1.0\text{ nm}$. Data: \texttt{results/panel\_a\_osc\_*.csv}.}
+\label{fig:panel_a}
+\end{figure*}
+
+\section{Results and Quantitative Evidence}
+
+\subsection{Panel A: Two-Argon Long-Range Force Accuracy}
+
+% Figure 2: Bottom of Page 2
+\begin{figure*}[b]
+\centering
+\includegraphics[width=0.54\textwidth]{../figures/s6_fig2_panel_b_walltime.pdf}
+\caption{\textbf{Panel~B (Replica of Carlson \emph{et al.} Fig.~S5b): 4{,}096 SPC/E water NVT wall time across $r_c=0.90\text{--}2.00\text{ nm}$ (top) and $r_c=1.0\text{ nm}$ throughput (bottom)} for bulk ($4.967^3\text{ nm}$) and droplet ($10.0^3\text{ nm}$). OpenMM+\cuPo{}~0.3.5 fails at bulk $r_c\ge1.75\text{ nm}$ and crashes across all droplet cutoffs. Data: \texttt{results/panel\_b\_*.csv}.}
+\label{fig:panel_b}
+\end{figure*}
+
+Figure~\ref{fig:panel_a} and the Panel~A columns of Table~\ref{tab:joint} quantify moving-atom LJ force errors over $d\in[1.5,4.0]\text{ nm}$ ($n=251$) and repulsive sign inversions over $d\in(1.0,4.0]\text{ nm}$ ($n=300$) at $r_c=1.0\text{ nm}$:
+\begin{enumerate}[leftmargin=1.15em,itemsep=0.4pt,topsep=1pt,parsep=0pt]
+  \item \textbf{Iso-grid equivalence vs.\ \GMX{}:} At identical $P=4$ grids ($84^2\times168$ at $h=0.12\text{ nm}$; $168^2\times336$ at $h=0.06\text{ nm}$) and $\mathrm{rtol}_{\mathrm{LJ}}=0.01$, \PD{} \texttt{DispersionPME} reproduces \GMX{}~2026.2 to four significant digits ($5.443\times10^{-3}$ vs.\ $5.442\times10^{-3}\text{ kJ/(mol}\cdot\text{nm)}$, $129$ flips; $5.675\times10^{-4}$ vs.\ $5.680\times10^{-4}$, $94$ flips). Tightening \GMX{}'s $\mathrm{rtol}_{\mathrm{LJ}}$ to $0.001$ at $h=0.12\text{ nm}$ raises Ewald $\beta$ and \emph{worsens} peak error by $4.6\times$ ($2.50\times10^{-2}$, RMSE $1.79\times10^{-2}$, $142$ flips), confirming Carlson \emph{et al.}'s central warning.
+  \item \textbf{Iso-tolerance gain over \cuPo{}:} At fixed $\mathrm{tol}=5\times10^{-4}$, \OMM{}+\cuPo{} \texttt{Prolate} exhibits $5.445\times10^{-3}$ peak error ($120$ flips)---essentially identical to coarse \GMX{} $0.12\text{ nm}$---while \cuPo{} \texttt{PME} reaches $9.425\times10^{-4}$ ($101$ flips). At the identical $\mathrm{tol}=5\times10^{-4}$ ($P=4$, $54^2\times108$), \PD{} \texttt{DispersionESP} cuts peak error by \textbf{2.34$\times$} vs.\ \cuPo{} Prolate ($2.327\times10^{-3}$, $119$ flips).
+  \item \textbf{Spectral elimination of oscillations:} Pairing prolate windows ($P=6,7$) with exact $1/r^6$ spectral influence functions lets default \PD{} \texttt{DispersionESP} ($\mathrm{tol}=10^{-4}$, $60^2\times120, P=6$---$22\times$ fewer grid points than \GMX{} $0.06\text{ nm}$'s $168^2\times336$) achieve $\max|\Delta F|=3.198\times10^{-5}$: \textbf{170$\times$} tighter than \GMX{} $0.12\text{ nm}$ and \cuPo{} Prolate, \textbf{29.5$\times$} tighter than \cuPo{} PME, and \textbf{17.8$\times$} tighter than \GMX{} $0.06\text{ nm}$. At $\mathrm{tol}=10^{-5}$ ($70^2\times140, P=7$), peak error falls to $2.225\times10^{-6}$ (\textbf{2{,}446$\times$} vs.\ \GMX{} $0.12\text{ nm}$, \textbf{255$\times$} vs.\ \GMX{} $0.06\text{ nm}$) with \textbf{0} repulsive flips across $(1.0,4.0]\text{ nm}$ (Fig.~\ref{fig:panel_a}f).
+\end{enumerate}
+
+\subsection{Panel B: 4{,}096-Water Bulk and Droplet Wall Time}
+
+Figures~\ref{fig:panel_b} and~\ref{fig:pareto} and Table~\ref{tab:joint} map NVT wall time directly onto Panel~A accuracy across bulk ($4.967^3\text{ nm}$) and droplet ($10.0^3\text{ nm}$) boxes.
+
+\noindent\textbf{Bulk water ($4.967^3\text{ nm}$).}
+On truncated \texttt{fswitch} at $r_c=1.0\text{ nm}$, \GMX{}~2026.2 GPU leads at $1{,}835.5\text{ ns/day}$ ($42^3$ GPU PME); iso-grid \PD{} \texttt{fswitch\_pme\_fs0.12} (\texttt{CSVR}) reaches $1{,}627.5\text{ ns/day}$ ($88.7\%$ of \GMX{}), while \PD{} \texttt{fswitch\_tol5e-4} (\texttt{BAOABFast}) reaches $1{,}720.5\text{ ns/day}$---\textbf{1.10$\times$} faster than \OMM{}+\cuPo{} \texttt{prolate\_fswitch} ($1{,}570.0\text{ ns/day}$).
+Although \cuPo{} peaks at $2{,}141.8\text{ ns/day}$ at $r_c=0.90\text{ nm}$, integer coarsening of its cell grid ($\lfloor L/r_c\rfloor$: $5^3\to4^3\to3^3$) creates a steep drop at $r_c=1.25$ / $1.50\text{ nm}$ ($613.2$ / $479.8\text{ ns/day}$) and initialization failure for $r_c\ge1.75\text{ nm}$ ($2^3<3^3$ minimum; logged in \texttt{results/openmm\_cupotential\_failures.txt}).
+
+Enabling LJPME at $r_c=1.0\text{ nm}$ shifts \GMX{}~2026.2 to CPU PME ($391.6\text{ ns/day}$ at $h=0.12\text{ nm}$; $49.1\text{ ns/day}$ at $h=0.06\text{ nm}$).
+In contrast, \PD{}'s fused GPU dual-mesh delivers \textbf{3.99$\times$} ($1{,}561.9\text{ ns/day}$) and \textbf{22.3$\times$} ($1{,}096.3\text{ ns/day}$) speedups over \GMX{} under \emph{exact iso-grid} $P=4$ \texttt{DispersionPME}.
+At \emph{iso-tolerance} ($\mathrm{tol}=5\times10^{-4}$), \PD{} \texttt{DispersionESP} attains $1{,}692.9\text{ ns/day}$---\textbf{1.19$\times$} faster than \cuPo{} Prolate ($1{,}423.5$), \textbf{1.37$\times$} faster than \cuPo{} PME ($1{,}235.3$), and \textbf{4.32$\times$} faster than \GMX{} $0.12\text{ nm}$---with $2.34\times$ lower force error.
+Default \PD{} \texttt{DispersionESP} $\mathrm{tol}=10^{-4}$ ($1{,}489.0\text{ ns/day}$) stays \textbf{1.05$\times$} faster than \cuPo{} Prolate and \textbf{30.3$\times$} faster than \GMX{} $0.06\text{ nm}$ at \textbf{170$\times$} and \textbf{17.8$\times$} lower error, respectively; zero-artifact $\mathrm{tol}=10^{-5}$ ($1{,}114.4\text{ ns/day}$) beats \GMX{} $0.06\text{ nm}$ by \textbf{22.7$\times$}.
+At $r_c=1.50\text{ nm}$, \PD{} \texttt{DispersionESP} $\mathrm{tol}=5\times10^{-4}$ ($1{,}037.7$) and $\mathrm{tol}=10^{-4}$ ($976.9\text{ ns/day}$) beat \cuPo{} Prolate ($435.2$) by \textbf{2.38$\times$} and \textbf{2.24$\times$}, scaling smoothly to $r_c=1.75$ and $2.00\text{ nm}$ ($616.7$ and $357.3\text{ ns/day}$ at $\mathrm{tol}=5\times10^{-4}$).
+
+\noindent\textbf{Inhomogeneous droplet ($10.0^3\text{ nm}$).}
+Expanding box volume $8\times$ exposes vacuum-box scaling: \OMM{}+\cuPo{}~0.3.5 crashes across all cutoffs ($0.90\text{--}2.00\text{ nm}$) via a CUDA \texttt{\_\_trap()} inside \texttt{cupo\_cell\_list\_execute}, while \GMX{} CPU LJPME drops to $51.8$ ($h=0.12\text{ nm}$) and $3.38\text{ ns/day}$ ($h=0.06\text{ nm}$, $7.10\text{ h/ns}$).
+On \texttt{fswitch} at $r_c=1.0\text{ nm}$, iso-GMX \PD{} reaches $1{,}453.5\text{ ns/day}$ ($97.3\%$ of \GMX{} GPU's $1{,}494.4$) while \PD{} \texttt{fswitch\_tol5e-4} reaches $1{,}686.2\text{ ns/day}$ (\textbf{1.13$\times$} \GMX{}).
+For lattice dispersion at $r_c=1.0\text{ nm}$, iso-grid \PD{} \texttt{DispersionPME} reaches $1{,}176.6$ (\textbf{22.7$\times$} \GMX{} $0.12$) and $196.0\text{ ns/day}$ (\textbf{58.0$\times$} \GMX{} $0.06$), whereas \PD{} \texttt{DispersionESP} achieves $1{,}587.1\text{ ns/day}$ at $\mathrm{tol}=5\times10^{-4}$ (\textbf{1.06$\times$} \GMX{} GPU truncated \texttt{fswitch}, \textbf{30.6$\times$} \GMX{} $0.12$, \textbf{469$\times$} \GMX{} $0.06$), $1{,}228.0\text{ ns/day}$ at $\mathrm{tol}=10^{-4}$ (\textbf{363$\times$} \GMX{} $0.06$ at $17.8\times$ lower error), and $998.7\text{ ns/day}$ at zero-artifact $\mathrm{tol}=10^{-5}$ (\textbf{295$\times$} \GMX{} $0.06$).
+In Fig.~\ref{fig:pareto}, \PD{} \texttt{DispersionESP} ($\mathrm{tol}=10^{-4},10^{-5}$) is uniquely Pareto-optimal in both bulk and droplet systems.
+
+% Top of Page 3: Master Table 2 + Figure 3 (Pareto Frontier)
+\begin{table*}[t]
+\centering
+\caption{\textbf{Unified Accuracy-Conditioned Benchmark Matrix (Panel~A Force Error + Panel~B NVT Throughput at $r_c=1.0\text{ nm}$ and Bulk $r_c=1.5\text{ nm}$).} Panel~A peak error $\max|\Delta F|$ and RMSE cover $d\in[1.5,4.0]\text{ nm}$ ($n=251$, $\text{kJ/(mol}\cdot\text{nm)}$); $N_{\mathrm{neg}}$ counts repulsive flips ($F<0$) over $d\in(1.0,4.0]\text{ nm}$ ($n=300$). Every speedup is paired directly with its accuracy stratum from Table~\ref{tab:fairness}. (Note: \GMX{} $h=0.12, \mathrm{rt}=10^{-3}$ gives $\max|\Delta F|=2.50\times10^{-2}$, $N_{\mathrm{neg}}=142$.)}
+\label{tab:joint}
+\fontsize{6.6}{7.4}\selectfont
+\renewcommand{\arraystretch}{0.91}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\textwidth}{@{}L{4.15cm}L{1.05cm}ccccccY@{}}
+\toprule
+\textbf{Engine \& Mode} & \textbf{Stratum} & $\max|\Delta F|$ & \textbf{RMSE} & $N_{\mathrm{neg}}$ & \textbf{Bulk 1.0} & \textbf{Bulk 1.5} & \textbf{Drop 1.0} & \textbf{Accuracy-Conditioned Comparison} \\
+ & & \scriptsize$[\text{kJ/(mol}\cdot\text{nm)}]$ & \scriptsize$[\text{kJ/(mol}\cdot\text{nm)}]$ & & \scriptsize$[\text{ns/d}]$ & \scriptsize$[\text{ns/d}]$ & \scriptsize$[\text{ns/d}]$ & \\
+\midrule
+GMX 2026.2 GPU \texttt{fswitch} ($42^3/84^3$) & Trunc.\ ref. & --- & --- & --- & \textbf{1{,}835.5} & \textbf{1{,}114.7} & 1{,}494.4 & Full-GPU truncated baseline (no long-range LJ). \\
+OMM+\cuPo{} \texttt{prolate\_fswitch} & Trunc.\ ref. & --- & --- & --- & 1{,}570.0 & 479.8 & \emph{crash} & Fails bulk $r_c\ge1.75\text{ nm}$ \& all droplets. \\
+PD v1.0.5 \texttt{fswitch\_pme\_fs0.12} (CSVR) & Iso-GMX & --- & --- & --- & 1{,}627.5 & 1{,}000.2 & 1{,}453.5 & $88.7\%$ (bulk) / $97.3\%$ (drop) of GMX \texttt{fswitch}. \\
+PD v1.0.5 \texttt{fswitch\_tol5e-4} (BAOAB) & Iso-cuPo & --- & --- & --- & 1{,}720.5 & 1{,}047.8 & \textbf{1{,}686.2} & 1.10$\times$ (1.0) / 2.18$\times$ (1.5) vs.\ cuPo; 1.13$\times$ GMX drop. \\
+\midrule
+GMX 2026.2 LJPME $h=0.12$ (CPU PME) & Iso-Grid & $5.44\times10^{-3}$ & $3.90\times10^{-3}$ & 129 & 391.6 & 326.5 & 51.8 & Coarse $P=4$ LJPME ($84^2\times168$ Panel~A). \\
+GMX 2026.2 LJPME $h=0.06$ (CPU PME) & Iso-Grid & $5.68\times10^{-4}$ & $4.07\times10^{-4}$ & 94 & 49.1 & 51.4 & 3.38 & Fine $P=4$ LJPME ($168^2\times336$); CPU-bound. \\
+OMM+\cuPo{} \texttt{prolate\_ljpme5e4} & Iso-Tol & $5.45\times10^{-3}$ & $3.07\times10^{-3}$ & 120 & 1{,}423.5 & 435.2 & \emph{crash} & Fixed $\mathrm{tol}=5\times10^{-4}$; matches GMX $0.12$ error. \\
+OMM+\cuPo{} \texttt{pme\_ljpme5e4} & Iso-Tol & $9.43\times10^{-4}$ & $5.44\times10^{-4}$ & 101 & 1{,}235.3 & 425.0 & \emph{crash} & 5.8$\times$ tighter than cuPo Prolate at same tol. \\
+PD v1.0.5 \texttt{DispPME} $h=0.12$ (CSVR) & Iso-Grid & $5.44\times10^{-3}$ & $3.90\times10^{-3}$ & 129 & 1{,}561.9 & 963.0 & 1{,}176.6 & \textbf{3.99$\times$} (bulk) / \textbf{22.7$\times$} (drop) vs.\ GMX at \textbf{1.0$\times$} err. \\
+PD v1.0.5 \texttt{DispPME} $h=0.06$ (CSVR) & Iso-Grid & $5.68\times10^{-4}$ & $4.07\times10^{-4}$ & 94 & 1{,}096.3 & 757.7 & 196.0 & \textbf{22.3$\times$} (bulk) / \textbf{58.0$\times$} (drop) vs.\ GMX at \textbf{1.0$\times$} err. \\
+\textbf{PD v1.0.5 \texttt{DispESP} $\mathrm{tol}=5\times10^{-4}$ ($P4$)} & \textbf{Iso-Tol} & $\mathbf{2.33\times10^{-3}}$ & $\mathbf{1.73\times10^{-3}}$ & \textbf{119} & \textbf{1{,}692.9} & \textbf{1{,}037.7} & \textbf{1{,}587.1} & \textbf{1.19$\times$} (1.0) / \textbf{2.38$\times$} (1.5) vs.\ cuPo at \textbf{2.34$\times$} less err. \\
+\textbf{PD v1.0.5 \texttt{DispESP} $\mathrm{tol}=10^{-4}$ ($P6$)} & \textbf{Default} & $\mathbf{3.20\times10^{-5}}$ & $\mathbf{1.93\times10^{-5}}$ & \textbf{43} & \textbf{1{,}489.0} & \textbf{976.9} & \textbf{1{,}228.0} & \textbf{1.05$\times$} cuPo (\textbf{170$\times$} less err); \textbf{30.3$\times$}/\textbf{363$\times$} GMX $0.06$. \\
+\textbf{PD v1.0.5 \texttt{DispESP} $\mathrm{tol}=10^{-5}$ ($P7$)} & \textbf{Zero-Art.} & $\mathbf{2.22\times10^{-6}}$ & $\mathbf{1.04\times10^{-6}}$ & \textbf{0} & \textbf{1{,}114.4} & \textbf{888.1} & \textbf{998.7} & \textbf{2{,}446$\times$} less err; \textbf{22.7$\times$} (bulk) / \textbf{295$\times$} (drop) vs.\ GMX $0.06$. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.72\textwidth]{../figures/s6_fig4_speed_accuracy_pareto.pdf}
+\caption{\textbf{Joint Speed--Accuracy Pareto Frontier at $r_c=1.0\text{ nm}$ (RTX~3090).} Peak two-Argon error ($d\ge1.5\text{ nm}$, Panel~A) versus NVT wall time ($\text{hour/ns}$, Panel~B) for (a)~bulk $4.967^3\text{ nm}$ and (b)~droplet $10.0^3\text{ nm}$. Dashed lines mark \GMX{}~2026.2 GPU force-switch wall time; green shading marks the target regime ($<5\times10^{-5}\text{ kJ/(mol}\cdot\text{nm)}$ error at full GPU speed).}
+\label{fig:pareto}
+\end{figure*}
+
+% Bottom of Page 3: Figure 4 (Panel C Surface Tension)
+\begin{figure*}[b]
+\centering
+\includegraphics[width=0.72\textwidth]{../figures/s6_fig3_panel_c_surface_tension.pdf}
+\caption{\textbf{Panel~C (Replica of Carlson \emph{et al.} Fig.~S5c \& Table~S6): Pure SPC/E water liquid--vapor surface tension at $300\text{ K}$ (2{,}700 waters, $4.50\times4.50\times16.00\text{ nm}$).} (a)~Finite-cutoff $r_c^{-2}$ scaling versus Carlson \emph{et al.} Table~S6 ($\gamma_\infty=61.88\text{ mN/m}$); (b)~direct lattice dispersion ($r_c^{-2}=0$) accuracy and slab throughput ($\text{ns/day}$). Data: \texttt{results/panel\_c\_*.csv}.}
+\label{fig:panel_c}
+\end{figure*}
+
+\subsection{Panel C: Pure SPC/E Water Surface Tension}
+
+Figure~\ref{fig:panel_c} validates interfacial thermodynamics on the 2{,}700-water planar slab ($4.50\times4.50\times16.00\text{ nm}$, $300\text{ K}$).
+Across finite cutoffs, \PD{}~v1.0.5 and \GMX{}~2026.2 agree within $1\sigma$ at every $r_c$: potential-shift $0.90\text{ nm}$ yields $54.81\pm0.49$ vs.\ $54.92\pm0.95\text{ mN/m}$, while force-switch gives $55.67\pm0.38$ ($1.0$), $57.69\pm0.62$ ($1.2$), $59.04\pm0.56$ ($1.5$), and $60.11\pm0.63\text{ mN/m}$ ($2.0\text{ nm}$) in \PD{} vs.\ $55.25\pm0.56$, $59.61\pm0.73$, and $59.99\pm0.76\text{ mN/m}$ in \GMX{}.
+Weighted linear fits $\gamma(r_c^{-2}) = \gamma_\infty + b r_c^{-2}$ give $\gamma_\infty = 61.68\pm0.67\text{ mN/m}$ (\PD{}) and $62.11\pm0.85\text{ mN/m}$ (\GMX{}), matching Carlson \emph{et al.} Table~S6 ($\gamma_\infty = 61.88\text{ mN/m}$) within $0.3\sigma$.
+
+With direct lattice dispersion ($r_c^{-2}=0$), \OMM{}+\cuPo{}~0.3.5 crashes with the same \texttt{cupo\_cell\_list\_execute} CUDA \texttt{\_\_trap()}.
+\GMX{}~2026.2 LJPME yields $60.66\pm0.66\text{ mN/m}$ at Carlson \emph{et al.}'s Fig.~S5c setting ($h=0.10\text{ nm}$, $\mathrm{rtol}_{\mathrm{LJ}}=10^{-3}$, $r_c=1.0\text{ nm}$) at $95.7\text{ ns/day}$, and $61.21\pm0.99\text{ mN/m}$ at $h=0.12\text{ nm}$, $\mathrm{rtol}_{\mathrm{LJ}}=10^{-2}$ ($139.2\text{ ns/day}$).
+Reproducing Fig.~S5c on GPU in \PD{} \texttt{DispersionPME} ($45^2\times160$) gives $61.66\pm0.42\text{ mN/m}$ at $1{,}119.1\text{ ns/day}$ (\textbf{11.7$\times$} faster).
+\PD{} \texttt{DispersionESP} recovers $61.21\pm0.65\text{ mN/m}$ at default $\mathrm{tol}=10^{-4}, r_c=1.0\text{ nm}$ ($1{,}180.5\text{ ns/day}$, \textbf{12.3$\times$} \GMX{} Fig.~S5c), $62.53\pm0.44\text{ mN/m}$ at $\mathrm{tol}=5\times10^{-4}, r_c=1.0\text{ nm}$ ($1{,}414.1\text{ ns/day}$, \textbf{14.8$\times$}), and $62.92\pm0.43\text{ mN/m}$ at $r_c=0.70\text{ nm}$ ($1{,}573.2\text{ ns/day}$, \textbf{16.4$\times$} \GMX{} Fig.~S5c and faster than truncated $r_c=1.0\text{ nm}$ force-switch in \PD{}).
+
+\section{Conclusions and Reproducibility}
+
+This parameter-matched study demonstrates that Carlson \emph{et al.}'s Section~S6 dilemma stems from low-order ($P=4$) B-spline grids and CPU reciprocal fallback rather than from lattice dispersion itself:
+\textbf{(i)}~\GMX{}~2026.2 GPU stays $12.8\%$ faster than iso-grid \PD{}~v1.0.5 on small-box bulk \texttt{fswitch} ($r_c=1.0\text{ nm}$), yet slows down by $4.7\times$--$442\times$ under LJPME relative to its own GPU \texttt{fswitch};
+\textbf{(ii)}~\OMM{}~8.4 + \cuPo{}~0.3.5 is fast in bulk at $r_c\le1.0\text{ nm}$, but is locked to $\mathrm{tol}=5\times10^{-4}$ (retaining coarse-grid oscillations), drops sharply at $r_c\ge1.25\text{ nm}$, fails at $r_c\ge1.75\text{ nm}$, and crashes on droplet and slab boxes;
+\textbf{(iii)}~\PD{}~v1.0.5's fused dual-mesh GPU \texttt{DispersionESP} cuts force error by $170\times$--$2{,}446\times$ ($0$ repulsive flips at $\mathrm{tol}=10^{-5}$) while sustaining $999$--$1{,}693\text{ ns/day}$ across bulk, droplet, and slab geometries and recovering $\gamma_\infty$ at $11.7\times$--$16.4\times$ \GMX{}'s LJPME slab throughput.
+
+\noindent\textbf{Reproducibility.}
+All 12 engine runners (\texttt{scripts/panel\_*}, covering \GMX{}, \OMM{}+\cuPo{}, and \PD{}), plotting code (\texttt{scripts/make\_s6\_figures.py}), raw CSVs and failure logs (\texttt{results/}), vector figures (\texttt{figures/}), and this source (\texttt{report/report.tex}) are archived at \href{\repoURL}{\texttt{github.com/amirabbasi-physics/ljpme-section-s6-benchmarks}}.
+
+\vspace{1.2pt}
+\begin{thebibliography}{1}\setlength{\itemsep}{0pt}\fontsize{7.0}{8.0}\selectfont
+\bibitem{carlson2024}
+S.~R.~Carlson, O.~Schullian, M.~R.~Becker, and R.~R.~Netz,
+``Modeling Water Interactions with Graphene and Graphite via Force Fields Consistent with Experimental Contact Angles,''
+\emph{J.~Phys.~Chem.~Lett.} \textbf{2024}, \emph{15} (24), 6325--6333 (SI Section~S6, Fig.~S5 \& Table~S6; \href{https://doi.org/10.1021/acs.jpclett.4c01143}{doi:10.1021/acs.jpclett.4c01143}).
+\end{thebibliography}
+
+\end{document}
