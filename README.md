@@ -1,9 +1,15 @@
 # Long-Range Lennard-Jones Dispersion Benchmarks (Carlson *et al.* JPCL 2024, SI Section S6)
 
-[![Report PDF](https://img.shields.io/badge/Report-3--Page%20PDF-0B3C5D)](report/report.pdf)
+[![Benchmark Report PDF](https://img.shields.io/badge/3--Package%20Report-3--Page%20PDF-0B3C5D)](report/report.pdf)
+[![Settings Guide PDF](https://img.shields.io/badge/Settings%20Guide-2--Page%20PDF-0072B2)](report/dispersion_settings_guide.pdf)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Reproducibility bundle, raw benchmark data, plotting code, vector figures, and the ** evidence-based report** ([`report/report.pdf`](report/report.pdf)) evaluating long-range $1/r^6$ dispersion (LJPME) accuracy, throughput, and liquid–vapor surface tension across **three modern GPU MD packages**:
+Reproducibility bundle, raw benchmark data, plotting code, vector figures, and **two companion scientific PDF reports**:
+
+- **[`report/report.pdf`](report/report.pdf) (3 pages):** Fair, parameter-matched evaluation of long-range $1/r^6$ dispersion (LJPME) accuracy, throughput, and liquid–vapor surface tension across **ParticleDynamics v1.0.5**, **OpenMM 8.4 + NVIDIA cuPotential 0.3.5**, and **GROMACS 2026.2 GPU**.
+- **[`report/dispersion_settings_guide.pdf`](report/dispersion_settings_guide.pdf) (2 pages):** Comprehensive sweep of **ParticleDynamics v1.0.5 `DispersionESP`** across 5 cutoffs ($0.70\text{–}1.50\text{ nm}$) and 8 tolerances ($10^{-3}\text{–}10^{-6}$, $P=4\text{–}8$) with phase-invariant relative force-error horizons $R_{\mathrm{acc}}(1\%, 5\%)$, universal $(r/r_c)^7$ scaling, `Float32`/`Float64` parity, and a practical recommended settings table across bulk water, planar slabs, and vacuum droplets.
+
+Evaluated across **three modern GPU MD packages**:
 
 1. **ParticleDynamics v1.0.5** (Julia 1.12.7, `CUDA.jl` 6.5.1, FP32 + deterministic `:fixed64` force accumulation, `:df64` SETTLE, fused GPU dual-mesh `DispersionESP` & `DispersionPME`)
 2. **OpenMM 8.4 + NVIDIA cuPotential 0.3.5** (`CUDA` mixed precision, `Prolate` and `PME` GPU LJPME kernels at fixed `ewaldErrorTolerance = 5e-4`)
@@ -69,48 +75,79 @@ Because each package exposes different reciprocal-space controls, every reported
 
 ---
 
+## ParticleDynamics `DispersionESP` Settings Guide ([`report/dispersion_settings_guide.pdf`](report/dispersion_settings_guide.pdf))
+
+Using a phase-invariant worst-case two-particle relative force error $\varepsilon_{\mathrm{rel}}(R_{\max})$ (8 sub-grid shifts against the exact `Float64` periodic $1/r^6$ lattice sum), the $5\%$-accurate horizon collapses universally across cutoffs onto $R_{\mathrm{acc}}(5\%)/r_c \approx 1.82$ (`tol=1e-4`, $P=6$), $2.81$ (`tol=3e-5`, $P=7$), and $3.04$ (`tol=3e-6`, $P=8$), with production `Float32` (`:fixed64`) matching `Float64` out to $3\text{–}4\text{ nm}$.
+
+| Relative Force Error & Universal Scaling | GPU Throughput vs. 5%-Accurate Horizon |
+| :---: | :---: |
+| ![Error and Scaling](figures/guide_fig1_error_and_scaling.png) | ![Pareto Throughput](figures/guide_fig2_pareto_throughput.png) |
+
+| Target Accurate Distance $R_{\mathrm{acc}}(5\%)$ | Recommended Setting (`DispersionESP`) | $P$ | $R_{\mathrm{acc}}(1\%)$ / $R_{\mathrm{acc}}(5\%)$ / $R_{\mathrm{att}}$ | $\varepsilon_{\mathrm{rel}}(2.5\text{ nm})$ | Bulk / Slab / Droplet (ns/day) |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| Thermodynamics only | `(real_cutoff=0.70, tolerance=5e-4)` | 4 | `0.70 / 0.70 / 1.00 nm` | `5.6e4%` | `1,981 / 1,867 / 1,468` |
+| $\ge 1.5\text{ nm}$ (fast slab) | `(real_cutoff=0.85, tolerance=1e-4)` | 6 | `1.16 / 1.52 / 2.40 nm` | `132%` | `1,288 / 1,518 / 1,108` |
+| $\ge 1.8\text{ nm}$ (default) | `(real_cutoff=1.00, tolerance=1e-4)` | 6 | `1.38 / 1.78 / 2.80 nm` | `47.5%` | `1,399 / 1,369 / 1,166` |
+| $\ge 2.3\text{ nm}$ (thin films) | `(real_cutoff=0.85, tolerance=3e-5)` | 7 | `1.86 / 2.36 / 3.72 nm` | `6.79%` | `1,149 / 1,403 / 990` |
+| **$\ge 2.8\text{ nm}$ (sweet spot)** | **`(real_cutoff=1.00, tolerance=3e-5)`** | **7** | **`2.26 / 2.86 / >4.0 nm`** | **`2.16%`** | **`1,082 / 1,291 / 1,031`** |
+| $\ge 3.5\text{ nm}$ (thick slabs) | `(real_cutoff=1.20, tolerance=3e-6)` | 8 | `2.92 / 3.80 / >4.0 nm` | `0.30%` | `912 / 1,003 / 902` |
+| $\ge 4.0\text{ nm}$ (reference) | `(real_cutoff=1.50, tolerance=3e-5)` | 7 | `3.24 / >4.0 / >4.0 nm` | `0.29%` | `871 / 664 / 801` |
+
+---
+
 ## Repository Layout
 
 ```text
-ljpme-section-s6-benchmarks/
+ljpme-benchmarks/
 ├── README.md
 ├── LICENSE
 ├── report/
-│   ├── report.tex                         # 3-page LaTeX source (extarticle, 2-column)
-│   └── report.pdf                         # Compiled 3-page scientific report
+│   ├── report.tex                         # 3-page 3-package comparison LaTeX source
+│   ├── report.pdf                         # Compiled 3-page scientific report
+│   ├── dispersion_settings_guide.tex      # 2-page DispersionESP settings guide LaTeX source
+│   └── dispersion_settings_guide.pdf      # Compiled 2-page practitioner settings guide
 ├── figures/
 │   ├── s6_fig1_panel_a_argon_forces.{png,pdf}
 │   ├── s6_fig2_panel_b_walltime.{png,pdf}
 │   ├── s6_fig3_panel_c_surface_tension.{png,pdf}
-│   └── s6_fig4_speed_accuracy_pareto.{png,pdf}
+│   ├── s6_fig4_speed_accuracy_pareto.{png,pdf}
+│   ├── guide_fig1_error_and_scaling.{png,pdf}
+│   └── guide_fig2_pareto_throughput.{png,pdf}
 ├── results/
 │   ├── panel_a_{gromacs,openmm_cupotential,pd}.csv
 │   ├── panel_a_osc_{gromacs,openmm_cupotential,pd}.csv
 │   ├── panel_b_{gromacs,openmm_cupotential,pd}.csv
 │   ├── panel_c_{gromacs,pd}.csv
-│   └── openmm_cupotential_failures.txt    # Verified cuPotential 0.3.5 failure logs
+│   ├── openmm_cupotential_failures.txt    # Verified cuPotential 0.3.5 failure logs
+│   ├── guide_force_summary.csv            # 80-setting phase-invariant force-error horizons
+│   ├── guide_force_curves.csv             # Dense relative-error profiles vs. distance
+│   └── guide_throughput.csv               # 174 RTX 3090 timings (bulk, slab, droplet)
 └── scripts/
     ├── panel_a_{gromacs.py,openmm_cupotential.py,pd.jl}
     ├── panel_a_osc_{gromacs.py,openmm_cupotential.py,pd.jl}
     ├── panel_b_{gromacs.py,openmm_cupotential.py,pd.jl}
     ├── panel_c_{gromacs.py,openmm_cupotential.py,pd.jl}
-    └── make_s6_figures.py                 # Regenerates all 4 PNG + PDF figures from results/
+    ├── make_s6_figures.py                 # Regenerates Section S6 figures from results/
+    ├── guide_force_error_sweep.jl         # Phase-invariant two-Argon sweep (ParticleDynamics)
+    ├── guide_throughput_sweep.jl          # Self-contained bulk/slab/droplet sweep
+    └── make_guide_figures.py              # Regenerates settings-guide figures from results/
 ```
 
 ---
 
-## Reproducing the Figures and Report
+## Reproducing the Figures and Reports
 
-### 1. Regenerate all 4 figures from the archived CSVs
+### 1. Regenerate all figures from the archived CSVs
 ```bash
 python3 scripts/make_s6_figures.py
+python3 scripts/make_guide_figures.py
 ```
 
-### 2. Recompile the 3-page PDF report
+### 2. Recompile both PDF reports
 ```bash
 cd report
-pdflatex -interaction=nonstopmode report.tex
-pdflatex -interaction=nonstopmode report.tex
+pdflatex -interaction=nonstopmode report.tex && pdflatex -interaction=nonstopmode report.tex
+pdflatex -interaction=nonstopmode dispersion_settings_guide.tex && pdflatex -interaction=nonstopmode dispersion_settings_guide.tex
 ```
 
 ### 3. Re-run raw simulations (requires NVIDIA GPU + GROMACS 2026.2, OpenMM 8.4 + `nv_openmm_plugin` 0.3.5, and ParticleDynamics v1.0.5)
