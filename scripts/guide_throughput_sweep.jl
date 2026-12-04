@@ -1,5 +1,5 @@
 #!/usr/bin/env julia
-# GPU throughput sweep for ParticleDynamics v1.0.5 across the exact DispersionESP
+# GPU throughput sweep for ParticleDynamics v1.2.0 across the exact DispersionESP
 # (and DispersionPME) parameter space evaluated in guide_force_error_sweep.jl, on
 # three canonical water geometries (SPC/E, T = 300 K, dt = 2 fs, CSVR tau=0.2 ps,
 # :df64 SETTLE, :fixed64 deterministic forces):
@@ -220,6 +220,11 @@ function bench_case(sys_name::String, data, tag::String, method::String, rc::Flo
 
     SC.step_many!(st, spec, dtT, warmup; compute_energy=false)
     CUDA.synchronize()
+    tw = time_ns()
+    while (time_ns() - tw) * 1e-9 < 0.4
+        SC.step_many!(st, spec, dtT, 500; compute_energy=false)
+        CUDA.synchronize()
+    end
     t0 = time_ns()
     SC.step_many!(st, spec, dtT, nsteps; compute_energy=false)
     CUDA.synchronize()

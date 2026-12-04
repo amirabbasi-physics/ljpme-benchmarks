@@ -1,5 +1,5 @@
 # Panel A (Carlson et al. JPCL 2024 SI Fig. S5a): Two neutral Argon atoms in
-# vacuum (10 x 10 x 20 nm box) evaluated with ParticleDynamics v1.0.5
+# vacuum (10 x 10 x 20 nm box) evaluated with ParticleDynamics v1.2.0
 # (DispersionESP & DispersionPME in Float32 and Float64).
 
 using CUDA
@@ -13,7 +13,9 @@ const SC = SimulationCore
 const ES = Electrostatics
 const WF = Workflow
 
-const OUTCSV = "/tmp/pd-s6/panel_a/panel_a_pd.csv"
+const WORKDIR = get(ENV, "PD_S6_PANEL_A_DIR", "/tmp/pd-s6/panel_a")
+const OUTCSV  = joinpath(WORKDIR, "panel_a_pd.csv")
+mkpath(WORKDIR)
 const C6 = 0.0062647225
 const C12 = 9.847044e-6
 const SIGMA = (C12 / C6)^(1 / 6)
@@ -75,11 +77,11 @@ function main()
     end
     @printf("PD Float64    %-38s | F(2nm)=%+.4e F(3nm)=%+.4e\n", "ref_exact_rc4", fzs_ref[d2_idx], fzs_ref[findfirst(==(3.0), DISTANCES)])
     for (d, fz) in zip(DISTANCES, fzs_ref)
-        push!(rows, (engine="pd_v1.0.5_f64", case="ref_exact_rc4", method="ExactLJ", rc=4.0, fs=0.0, rtol=0.0, mesh="none", d=d, fz=fz))
+        push!(rows, (engine="pd_v1.2.0_f64", case="ref_exact_rc4", method="ExactLJ", rc=4.0, fs=0.0, rtol=0.0, mesh="none", d=d, fz=fz))
     end
 
     # 2. DispersionESP default auto-mesh (Float32 fixed64 & Float64) at tol=5e-4, 1e-4 (default), 1e-5
-    for (T, eng_tag) in ((Float32, "pd_v1.0.5_f32"), (Float64, "pd_v1.0.5_f64"))
+    for (T, eng_tag) in ((Float32, "pd_v1.2.0_f32"), (Float64, "pd_v1.2.0_f64"))
         for tol in (5e-4, 1e-4, 1e-5)
             for rc in CUTOFFS
                 df = DispersionESP(real_cutoff=rc, tolerance=tol)
@@ -93,7 +95,7 @@ function main()
     end
 
     # 3. DispersionESP at matched GROMACS grids fs=0.12 (84x84x168) and fs=0.06 (168x168x336) (Float32 & Float64)
-    for (T, eng_tag) in ((Float32, "pd_v1.0.5_f32"), (Float64, "pd_v1.0.5_f64"))
+    for (T, eng_tag) in ((Float32, "pd_v1.2.0_f32"), (Float64, "pd_v1.2.0_f64"))
         for (fs, mesh) in ((0.12, (84, 84, 168)), (0.06, (168, 168, 336)))
             for tol in (5e-4, 1e-4)
                 for rc in CUTOFFS
@@ -109,7 +111,7 @@ function main()
     end
 
     # 4. DispersionPME (GROMACS P=4 & OpenMM P=5) at matched fs=0.12 & 0.06, rtol=0.01 (Float32 & Float64)
-    for (T, eng_tag) in ((Float32, "pd_v1.0.5_f32"), (Float64, "pd_v1.0.5_f64"))
+    for (T, eng_tag) in ((Float32, "pd_v1.2.0_f32"), (Float64, "pd_v1.2.0_f64"))
         for order in (4, 5)
             for (fs, mesh) in ((0.12, (84, 84, 168)), (0.06, (168, 168, 336)))
                 for rc in CUTOFFS

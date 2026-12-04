@@ -1,6 +1,6 @@
 #!/usr/bin/env julia
 # Phase-invariant two-particle long-range 1/r^6 dispersion force-error sweep
-# for ParticleDynamics v1.0.5 (DispersionESP across rc & tolerance, plus
+# for ParticleDynamics v1.2.0 (DispersionESP across rc & tolerance, plus
 # DispersionPME GROMACS-style reference grids) in both Float32 (:fixed64)
 # and Float64.
 #

@@ -8,7 +8,7 @@ import os
 import subprocess
 import sys
 
-GMX = "/net/storage/abbaa90/gromacs-gpu/bin/gmx"
+GMX = os.environ.get("GMX_BIN", "gmx")
 WORKDIR = "/tmp/pd-s6/panel_a/gmx"
 OUTCSV = "/tmp/pd-s6/panel_a/panel_a_gromacs.csv"
 

@@ -1,5 +1,5 @@
 # Panel A (moving-atom sweep, Δd = 0.01 nm, 361 points in [0.40, 4.00] nm):
-# ParticleDynamics v1.0.5 (Float32 :fixed64) recording BOTH fz1 (fixed atom 1)
+# ParticleDynamics v1.2.0 (Float32 :fixed64) recording BOTH fz1 (fixed atom 1)
 # AND -fz2 (moving atom 2) to capture the full grid-phase oscillation envelope.
 
 using CUDA
@@ -12,7 +12,7 @@ CUDA.allowscalar(false)
 const SC = SimulationCore
 const ES = Electrostatics
 
-const WORKDIR = "/tmp/pd-s6/panel_a_osc"
+const WORKDIR = get(ENV, "PD_S6_PANEL_A_OSC_DIR", "/tmp/pd-s6/panel_a_osc")
 const OUTCSV  = joinpath(WORKDIR, "panel_a_osc_pd.csv")
 mkpath(WORKDIR)
 
@@ -56,7 +56,7 @@ function eval_case(tag::String, rc::Float64, dforce::DispersionForce)
     end
     errs2 = [abs(nf2 - exact_lj_fz(d)) for (d, nf2) in zip(DISTANCES, nfz2s) if d >= 1.5]
     neg2  = count(((d, nf2),) -> d > rc && nf2 < 0, zip(DISTANCES, nfz2s))
-    @printf("PD v1.0.5 %-32s | max|err_atom2|(d>=1.5)=%.3e | neg=%3d | %s\n", tag, maximum(errs2), neg2, minfo)
+    @printf("PD v1.2.0 %-32s | max|err_atom2|(d>=1.5)=%.3e | neg=%3d | %s\n", tag, maximum(errs2), neg2, minfo)
     flush(stdout)
     st = nothing; GC.gc(); CUDA.reclaim()
     return fz1s, nfz2s, minfo
@@ -71,7 +71,7 @@ function main()
             tag = "desp_auto_tol$(tol)_rc$(rc)"
             f1s, nf2s, minfo = eval_case(tag, rc, df)
             for (d, f1, nf2) in zip(DISTANCES, f1s, nf2s)
-                push!(rows, (engine="pd_v1.0.5_f32", case=tag, method="DispersionESP_auto",
+                push!(rows, (engine="pd_v1.2.0_f32", case=tag, method="DispersionESP_auto",
                              rc=rc, fs=0.0, rtol=tol, mesh=minfo, d=d, f1=f1, nf2=nf2))
             end
         end
@@ -83,7 +83,7 @@ function main()
             tag = "dpme_p4_fs$(fs)_rtol0.01_rc$(rc)"
             f1s, nf2s, minfo = eval_case(tag, rc, df)
             for (d, f1, nf2) in zip(DISTANCES, f1s, nf2s)
-                push!(rows, (engine="pd_v1.0.5_f32", case=tag, method="DispersionPME_P4",
+                push!(rows, (engine="pd_v1.2.0_f32", case=tag, method="DispersionPME_P4",
                              rc=rc, fs=fs, rtol=0.01, mesh=minfo, d=d, f1=f1, nf2=nf2))
             end
         end

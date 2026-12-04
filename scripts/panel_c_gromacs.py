@@ -19,8 +19,8 @@ import statistics
 import subprocess
 import sys
 
-GMX = "/net/storage/abbaa90/gromacs-gpu/bin/gmx"
-WORKDIR = "/tmp/pd-s6/panel_c"
+GMX = os.environ.get("GMX_BIN", "gmx")
+WORKDIR = os.environ.get("PD_S6_PANEL_C_DIR", "/tmp/pd-s6/panel_c")
 OUTCSV = os.path.join(WORKDIR, "panel_c_gromacs.csv")
 os.makedirs(WORKDIR, exist_ok=True)
 

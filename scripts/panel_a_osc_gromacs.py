@@ -11,7 +11,7 @@ import subprocess
 import sys
 import struct
 
-GMX = "/net/storage/abbaa90/gromacs-gpu/bin/gmx"
+GMX = os.environ.get("GMX_BIN", "gmx")
 WORKDIR = "/tmp/pd-s6/panel_a_osc"
 OUTCSV = os.path.join(WORKDIR, "panel_a_osc_gromacs.csv")
 os.makedirs(WORKDIR, exist_ok=True)

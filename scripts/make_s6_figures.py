@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
 Generate publication-grade Section S6 (Carlson et al., JPCL 2024, 15, 6325-6333, SI Fig. S5)
-cross-engine comparison figures across ONLY the three target packages:
+cross-engine comparison figures across the three target packages:
   1. GROMACS 2026.2 GPU
   2. OpenMM 8.4 + NVIDIA cuPotential 0.3.5
-  3. ParticleDynamics v1.0.5 GPU (DispersionESP & DispersionPME)
+  3. ParticleDynamics v1.2.0 GPU (DispersionESP & DispersionPME)
 
+All throughput plots and annotations are reported in steps/s.
 Outputs both 300 DPI PNG and vector PDF copies for the 3-page LaTeX report and GitHub repo.
 """
 import csv
@@ -111,8 +112,8 @@ def make_fig1_panel_a(curves, meta):
         ("gromacs_2026.2",    "ljpme_fs0.06_rtol0.01_rc", "(b) GROMACS 2026.2 LJPME\nfs = 0.06 nm (168×168×336, P=4, rtol=0.01)"),
         ("openmm_cupo_0.3.5", "cupo_pme_tol5e-4_rc",      "(c) OpenMM 8.4 + cuPotential 0.3.5\nPME (fixed tol = 5e-4)"),
         ("openmm_cupo_0.3.5", "cupo_prolate_tol5e-4_rc",  "(d) OpenMM 8.4 + cuPotential 0.3.5\nProlate (fixed tol = 5e-4)"),
-        ("pd_v1.0.5_f32",     "desp_auto_tol0.0001_rc",   "(e) ParticleDynamics v1.0.5 (Default)\nDispersionESP tol = 1e-4 (60×60×120, P=6)"),
-        ("pd_v1.0.5_f32",     "desp_auto_tol1.0e-5_rc",   "(f) ParticleDynamics v1.0.5 (High-Acc)\nDispersionESP tol = 1e-5 (70×70×140, P=7)"),
+        ("pd_v1.2.0_f32",     "desp_auto_tol0.0001_rc",   "(e) ParticleDynamics v1.2.0 (Default)\nDispersionESP tol = 1e-4 (60×60×120, P=6)"),
+        ("pd_v1.2.0_f32",     "desp_auto_tol1.0e-5_rc",   "(f) ParticleDynamics v1.2.0 (High-Acc)\nDispersionESP tol = 1e-5 (70×70×140, P=7)"),
     ]
 
     for ax, (eng, prefix, title) in zip(axes.flat, panels):
@@ -180,7 +181,7 @@ def make_fig2_panel_b(rows):
     fig, axes = plt.subplots(2, 2, figsize=(13.0, 9.0), gridspec_kw={"height_ratios": [1.35, 1.0]})
 
     def get_series(system, engine, mode):
-        pts = [(float(r["rc_nm"]), float(r["hour_per_ns"]), float(r["ns_per_day"]), float(r["steps_per_s"]))
+        pts = [(float(r["rc_nm"]), float(r["steps_per_s"]))
                for r in rows if r["system"] == system and r["engine"] == engine and r["mode"] == mode]
         pts.sort()
         return pts
@@ -191,11 +192,11 @@ def make_fig2_panel_b(rows):
         ("gromacs_2026.2_gpu", "fswitch",              "GROMACS 2026.2 Force-Switch (GPU, PME fs=0.12)",     "#D55E00", "^", "--", 1.5),
         ("openmm_cupo_0.3.5",  "prolate_ljpme5e4",     "OpenMM + cuPotential 0.3.5 Prolate tol=5e-4*",       "#7F3C8D", "P", "-",  2.0),
         ("openmm_cupo_0.3.5",  "pme_ljpme5e4",         "OpenMM + cuPotential 0.3.5 PME tol=5e-4*",           "#BA68C8", "X", ":",  1.6),
-        ("pd_v1.0.5_csvr",     "dpme_p4_fs0.12",       "PD v1.0.5 DispersionPME fs=0.12 (GPU, iso-GMX)",     "#332288", "v", ":",  1.6),
-        ("pd_v1.0.5_baoab",    "desp_auto1.0e-5",      "PD v1.0.5 DispersionESP tol=1e-5 (P=7, High-Acc)",   "#56B4E9", "*", "-",  1.9),
-        ("pd_v1.0.5_baoab",    "desp_auto0.0001",      "PD v1.0.5 DispersionESP tol=1e-4 (P=6, Default)",    "#0072B2", "o", "-",  2.2),
-        ("pd_v1.0.5_baoab",    "desp_auto0.0005",      "PD v1.0.5 DispersionESP tol=5e-4 (P=4, iso-cuPo)",   "#009E73", "D", "-",  2.0),
-        ("pd_v1.0.5_csvr",     "fswitch_pme_fs0.12",   "PD v1.0.5 Force-Switch (GPU, iso-GMX PME fs=0.12)",  "#004D40", "^", "--", 1.5),
+        ("pd_v1.2.0_csvr",     "dpme_p4_fs0.12",       "PD v1.2.0 DispersionPME fs=0.12 (GPU, iso-GMX)",     "#332288", "v", ":",  1.6),
+        ("pd_v1.2.0_baoab",    "desp_auto1.0e-5",      "PD v1.2.0 DispersionESP tol=1e-5 (P=7, High-Acc)",   "#56B4E9", "*", "-",  1.9),
+        ("pd_v1.2.0_baoab",    "desp_auto0.0001",      "PD v1.2.0 DispersionESP tol=1e-4 (P=6, Default)",    "#0072B2", "o", "-",  2.2),
+        ("pd_v1.2.0_baoab",    "desp_auto0.0005",      "PD v1.2.0 DispersionESP tol=5e-4 (P=5, iso-cuPo)",   "#009E73", "D", "-",  2.0),
+        ("pd_v1.2.0_csvr",     "fswitch_pme_fs0.12",   "PD v1.2.0 Force-Switch (GPU, iso-GMX PME fs=0.12)",  "#004D40", "^", "--", 1.5),
     ]
 
     for col_idx, (sys_name, title) in enumerate([
@@ -208,42 +209,42 @@ def make_fig2_panel_b(rows):
             if not pts:
                 continue
             rcs = [p[0] for p in pts]
-            hrs = [p[1] for p in pts]
-            ax.plot(rcs, hrs, color=color, marker=marker, ls=ls, lw=lw, ms=5.2, label=label)
+            sps = [p[1] for p in pts]
+            ax.plot(rcs, sps, color=color, marker=marker, ls=ls, lw=lw, ms=5.2, label=label)
         ax.set_yscale("log")
-        ax.set_ylim(9e-3, 1.4e1)
+        ax.set_ylim(10.0, 2.5e4)
         ax.set_title(title, pad=7)
         ax.set_xlabel("rvdw = rcoulomb  [nm]")
         if col_idx == 0:
-            ax.set_ylabel("Wall time  [hour / ns]  (lower is faster)")
-            ax.text(0.98, 0.96, "*cuPotential 0.3.5 fails at rc ≥ 1.75 nm\n(cell grid < 3×3×3)",
-                    transform=ax.transAxes, ha="right", va="top", fontsize=7.5, color="#5A2A66",
+            ax.set_ylabel("Throughput  [steps / s]  (higher is faster)")
+            ax.text(0.02, 0.05, "*cuPotential 0.3.5 fails at rc ≥ 1.75 nm\n(cell grid < 3×3×3)",
+                    transform=ax.transAxes, ha="left", va="bottom", fontsize=7.5, color="#5A2A66",
                     bbox=dict(boxstyle="round,pad=0.25", fc="#F3E5F5", ec="#BA68C8", lw=0.6, alpha=0.9))
         else:
-            ax.text(0.98, 0.80, "*cuPotential 0.3.5 crashes across all rc\non 10³ nm droplet (cupo_cell_list __trap)",
-                    transform=ax.transAxes, ha="right", va="top", fontsize=7.5, color="#5A2A66",
+            ax.text(0.98, 0.25, "*cuPotential 0.3.5 crashes across all rc\non 10³ nm droplet (cupo_cell_list __trap)",
+                    transform=ax.transAxes, ha="right", va="bottom", fontsize=7.5, color="#5A2A66",
                     bbox=dict(boxstyle="round,pad=0.25", fc="#F3E5F5", ec="#BA68C8", lw=0.6, alpha=0.9))
         ax.grid(True, which="both", alpha=0.25)
         ax.set_xticks([0.9, 1.0, 1.25, 1.5, 1.75, 2.0])
 
-        # Bottom row: LJPME throughput bar chart at rc = 1.0 nm (3 packages only)
+        # Bottom row: LJPME throughput bar chart at rc = 1.0 nm in steps/s
         ax_b = axes[1, col_idx]
         bar_items = [
-            ("GMX LJPME\nfs=0.06",       "gromacs_2026.2_gpu", "ljpme_fs006",      "#B2182B"),
-            ("GMX LJPME\nfs=0.12",       "gromacs_2026.2_gpu", "ljpme_fs012",      "#EF8A62"),
-            ("cuPo PME\ntol=5e-4",       "openmm_cupo_0.3.5",  "pme_ljpme5e4",     "#BA68C8"),
-            ("cuPo Prolate\ntol=5e-4",   "openmm_cupo_0.3.5",  "prolate_ljpme5e4", "#7F3C8D"),
-            ("PD DispPME\nfs=0.12",      "pd_v1.0.5_csvr",     "dpme_p4_fs0.12",   "#332288"),
-            ("PD DispESP\ntol=1e-5\n(P=7)",    "pd_v1.0.5_baoab", "desp_auto1.0e-5", "#56B4E9"),
-            ("PD DispESP\ntol=1e-4\n(Default)","pd_v1.0.5_baoab", "desp_auto0.0001", "#0072B2"),
-            ("PD DispESP\ntol=5e-4\n(P=4)",    "pd_v1.0.5_baoab", "desp_auto0.0005", "#009E73"),
+            ("GMX LJPME\nfs=0.06",             "gromacs_2026.2_gpu", "ljpme_fs006",      "#B2182B"),
+            ("GMX LJPME\nfs=0.12",             "gromacs_2026.2_gpu", "ljpme_fs012",      "#EF8A62"),
+            ("cuPo PME\ntol=5e-4",             "openmm_cupo_0.3.5",  "pme_ljpme5e4",     "#BA68C8"),
+            ("cuPo Prolate\ntol=5e-4",         "openmm_cupo_0.3.5",  "prolate_ljpme5e4", "#7F3C8D"),
+            ("PD DispPME\nfs=0.12",            "pd_v1.2.0_csvr",     "dpme_p4_fs0.12",   "#332288"),
+            ("PD DispESP\ntol=1e-5\n(P=7)",    "pd_v1.2.0_baoab",    "desp_auto1.0e-5",  "#56B4E9"),
+            ("PD DispESP\ntol=5e-4\n(P=5)",    "pd_v1.2.0_baoab",    "desp_auto0.0005",  "#009E73"),
+            ("PD DispESP\ntol=1e-4\n(Default)","pd_v1.2.0_baoab",    "desp_auto0.0001",  "#0072B2"),
         ]
         labels, vals, cols = [], [], []
         for lbl, eng, mode, col in bar_items:
             pts = [p for p in get_series(sys_name, eng, mode) if abs(p[0] - 1.0) < 1e-6]
             if pts:
                 labels.append(lbl)
-                vals.append(pts[0][2])
+                vals.append(pts[0][1])
                 cols.append(col)
             elif eng == "openmm_cupo_0.3.5":
                 labels.append(lbl)
@@ -251,25 +252,26 @@ def make_fig2_panel_b(rows):
                 cols.append("#CCCCCC")
         x = np.arange(len(labels))
         bars = ax_b.bar(x, vals, color=cols, edgecolor="#333333", linewidth=0.6, width=0.66)
+        ymax_ref = max(vals) if vals else 1000.0
         for b, v in zip(bars, vals):
             if v == 0.0:
-                ax_b.text(b.get_x() + b.get_width() / 2, 45, "CRASH\n(__trap)",
+                ax_b.text(b.get_x() + b.get_width() / 2, ymax_ref * 0.03, "CRASH\n(__trap)",
                           ha="center", va="bottom", fontsize=6.9, fontweight="bold", color="#7F3C8D")
             else:
-                ax_b.text(b.get_x() + b.get_width() / 2, v + max(vals) * 0.02,
-                          f"{v:.0f}" if v >= 10 else f"{v:.1f}",
-                          ha="center", va="bottom", fontsize=7.5, fontweight="bold")
+                ax_b.text(b.get_x() + b.get_width() / 2, v + ymax_ref * 0.02,
+                          f"{v:,.0f}" if v >= 100 else f"{v:.1f}",
+                          ha="center", va="bottom", fontsize=7.3, fontweight="bold")
         gmx_fs = [p for p in get_series(sys_name, "gromacs_2026.2_gpu", "fswitch") if abs(p[0] - 1.0) < 1e-6]
         if gmx_fs:
-            ax_b.axhline(gmx_fs[0][2], color="#D55E00", ls="--", lw=1.25,
-                         label=f"GROMACS Force-Switch ({gmx_fs[0][2]:.0f} ns/d)")
+            ax_b.axhline(gmx_fs[0][1], color="#D55E00", ls="--", lw=1.25,
+                         label=f"GROMACS Force-Switch ({gmx_fs[0][1]:,.0f} steps/s)")
             ax_b.legend(loc="upper left", fontsize=7.8, frameon=True, framealpha=0.92)
         ax_b.set_xticks(x)
-        ax_b.set_xticklabels(labels, fontsize=7.1)
-        ax_b.set_ylim(0, max(vals + [gmx_fs[0][2] if gmx_fs else 0]) * 1.18)
+        ax_b.set_xticklabels(labels, fontsize=7.0)
+        ax_b.set_ylim(0, max(vals + [gmx_fs[0][1] if gmx_fs else 0]) * 1.18)
         ax_b.set_title(f"({'c' if col_idx == 0 else 'd'}) LJPME Throughput at rc = 1.0 nm ({'Bulk 4.967³ nm' if col_idx == 0 else 'Droplet 10³ nm'})", pad=6)
         if col_idx == 0:
-            ax_b.set_ylabel("Throughput  [ns / day]  (higher is faster)")
+            ax_b.set_ylabel("Throughput  [steps / s]  (higher is faster)")
         ax_b.grid(True, axis="y", alpha=0.28)
 
     handles, labels = axes[0, 0].get_legend_handles_labels()
@@ -295,8 +297,14 @@ def load_panel_c():
     return rows
 
 
+def row_steps_per_s(r):
+    if "steps_per_s" in r and r["steps_per_s"]:
+        return float(r["steps_per_s"])
+    return float(r["ns_per_day"]) / 0.1728  # dt = 2 fs = 0.002 ps
+
+
 def make_fig3_panel_c(rows):
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.4, 5.2), gridspec_kw={"width_ratios": [1.32, 1.05]})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.6, 5.2), gridspec_kw={"width_ratios": [1.30, 1.08]})
 
     carlson_x = np.array([1 / 0.9**2, 1 / 1.0**2, 1 / 2.0**2, 1 / 3.0**2])
     carlson_y = np.array([54.379, 55.45, 60.26, 61.18])
@@ -304,7 +312,7 @@ def make_fig3_panel_c(rows):
     ax1.errorbar(carlson_x, carlson_y, yerr=carlson_e, fmt="k^", ms=5.5, capsize=3, alpha=0.65,
                  label="Carlson et al. Table S6 (GROMACS 2022)")
 
-    pd_fin = [r for r in rows if r["engine"] == "pd_v1.0.5_f32" and r["mode"] in ("pshift", "fswitch")]
+    pd_fin = [r for r in rows if r["engine"] == "pd_v1.2.0_f32" and r["mode"] in ("pshift", "fswitch")]
     pd_fsw = [r for r in pd_fin if r["mode"] == "fswitch"]
     gmx_fin = [r for r in rows if r["engine"] == "gromacs_2026.2_gpu" and r["mode"] in ("pshift", "fswitch")]
 
@@ -321,7 +329,7 @@ def make_fig3_panel_c(rows):
         ygrid = beta[0] + beta[1] * xgrid
         se_grid = np.sqrt(cov[0, 0] + 2 * cov[0, 1] * xgrid + cov[1, 1] * xgrid**2)
         ax1.plot(xgrid, ygrid, color="#0072B2", lw=1.6, ls="-",
-                 label=f"PD v1.0.5 force-switch fit: γ∞ = {beta[0]:.2f} ± {math.sqrt(cov[0,0]):.2f} mN/m")
+                 label=f"PD v1.2.0 force-switch fit: γ∞ = {beta[0]:.2f} ± {math.sqrt(cov[0,0]):.2f} mN/m")
         ax1.fill_between(xgrid, ygrid - se_grid, ygrid + se_grid, color="#0072B2", alpha=0.14)
         gamma_inf_fit = (beta[0], math.sqrt(cov[0, 0]))
     else:
@@ -330,7 +338,7 @@ def make_fig3_panel_c(rows):
     if pd_fin:
         ax1.errorbar([float(r["rc_inv2"]) for r in pd_fin], [float(r["gamma_mNm"]) for r in pd_fin],
                      yerr=[float(r["gamma_sem_mNm"]) for r in pd_fin],
-                     fmt="o", color="#0072B2", ms=6.0, capsize=3, label="ParticleDynamics v1.0.5 finite cutoff")
+                     fmt="o", color="#0072B2", ms=6.0, capsize=3, label="ParticleDynamics v1.2.0 finite cutoff")
     if gmx_fin:
         ax1.errorbar([float(r["rc_inv2"]) + 0.014 for r in gmx_fin], [float(r["gamma_mNm"]) for r in gmx_fin],
                      yerr=[float(r["gamma_sem_mNm"]) for r in gmx_fin],
@@ -339,10 +347,10 @@ def make_fig3_panel_c(rows):
     ljpme_rows = [r for r in rows if float(r["rc_inv2"]) == 0.0]
     offsets = np.linspace(-0.022, 0.022, max(len(ljpme_rows), 1))
     ljpme_palette = {
-        "pd_desp_tol1e-4_rc1.00":      ("#0072B2", "o", "PD v1.0.5 DispersionESP tol=1e-4 (rc=1.0)"),
-        "pd_desp_tol5e-4_rc1.00":      ("#009E73", "o", "PD v1.0.5 DispersionESP tol=5e-4 (rc=1.0)"),
-        "pd_desp_tol5e-4_rc0.70":      ("#56B4E9", "o", "PD v1.0.5 DispersionESP tol=5e-4 (rc=0.7)"),
-        "pd_dpme_fs0.10_rt1e-3_rc1":   ("#332288", "v", "PD v1.0.5 DispersionPME (Fig. S5c params)"),
+        "pd_desp_tol1e-4_rc1.00":      ("#0072B2", "o", "PD v1.2.0 DispersionESP tol=1e-4 (rc=1.0)"),
+        "pd_desp_tol5e-4_rc1.00":      ("#009E73", "o", "PD v1.2.0 DispersionESP tol=5e-4 (rc=1.0)"),
+        "pd_desp_tol5e-4_rc0.70":      ("#56B4E9", "o", "PD v1.2.0 DispersionESP tol=5e-4 (rc=0.7)"),
+        "pd_dpme_fs0.10_rt1e-3_rc1":   ("#332288", "v", "PD v1.2.0 DispersionPME (Fig. S5c params)"),
         "gmx_ljpme_fs0.10_rt1e-3_rc1": ("#D55E00", "s", "GROMACS LJPME (Fig. S5c: fs=0.10, rt=1e-3)"),
         "gmx_ljpme_fs0.12_rt1e-2_rc1": ("#EF8A62", "s", "GROMACS LJPME (fs=0.12, rt=1e-2)"),
     }
@@ -376,24 +384,24 @@ def make_fig3_panel_c(rows):
         col, mk, lbl = ljpme_palette.get(r["case"], ("#444444", "o", r["case"]))
         g = float(r["gamma_mNm"])
         se = float(r["gamma_sem_mNm"])
-        nsd = float(r["ns_per_day"])
+        sps = row_steps_per_s(r)
         ax2.errorbar([g], [idx], xerr=[se], fmt=mk, color=col, ms=7.0, capsize=3.5, lw=1.6, zorder=6)
-        ax2.text(g + se + 0.14, idx, f"{g:.2f}±{se:.2f}  ({nsd:.0f} ns/d)",
-                 va="center", ha="left", fontsize=7.5, color="#222222")
+        ax2.text(g + se + 0.14, idx, f"{g:.2f}±{se:.2f}  ({sps:,.0f} st/s)",
+                 va="center", ha="left", fontsize=7.3, color="#222222")
         ylabels.append(lbl)
     ylabels.append("OpenMM + cuPotential 0.3.5")
-    ax2.text(62.8, len(ljpme_rows), "CRASH on 4.5×4.5×16 nm slab (CUDA __trap)",
-             va="center", ha="center", fontsize=7.5, fontweight="bold", color="#7F3C8D",
+    ax2.text(63.4, len(ljpme_rows), "CRASH on 4.5×4.5×16 nm slab (CUDA __trap)",
+             va="center", ha="center", fontsize=7.4, fontweight="bold", color="#7F3C8D",
              bbox=dict(boxstyle="round,pad=0.22", fc="#F3E5F5", ec="#BA68C8", lw=0.6))
 
     ax2.set_yticks(y_pos)
     ax2.set_yticklabels(ylabels, fontsize=7.8)
     ax2.set_ylim(len(ljpme_rows) + 0.65, -1.45)
-    ax2.set_xlim(59.0, 67.6)
-    ax2.set_xlabel("γ_lv  [mN / m]   (with slab production throughput in ns/day)")
+    ax2.set_xlim(59.0, 68.5)
+    ax2.set_xlabel("γ_lv  [mN / m]   (with slab production throughput in steps/s)")
     ax2.set_title("(b) Infinite-Cutoff Limit (r_c⁻² = 0): Accuracy & Speed")
     ax2.grid(True, axis="x", alpha=0.28)
-    ax2.legend(loc="upper center", ncol=2, fontsize=7.3, frameon=True, framealpha=0.95)
+    ax2.legend(loc="upper center", ncol=2, fontsize=7.2, frameon=True, framealpha=0.95)
 
     fig.suptitle("Panel C (Replica of Carlson et al. Fig. S5c & Table S6): Pure SPC/E Water Surface Tension at 300 K (2,700 waters)",
                  fontsize=11.5, fontweight="bold", y=1.02)
@@ -403,9 +411,9 @@ def make_fig3_panel_c(rows):
 
 
 def make_fig4_pareto(curves_a, rows_b):
-    """2-panel Speed-Accuracy Pareto Frontier at rc = 1.0 nm across ONLY the 3 packages:
-    (a) Bulk 4.967^3 nm (all 3 packages) and (b) Droplet 10.0^3 nm (GROMACS & PD v1.0.5; cuPotential crashes)."""
-    fig, (ax_bulk, ax_drop) = plt.subplots(1, 2, figsize=(13.2, 5.2), sharey=True)
+    """2-panel Speed-Accuracy Pareto Frontier at rc = 1.0 nm in steps/s:
+    (a) Bulk 4.967^3 nm (all 3 packages) and (b) Droplet 10.0^3 nm (GROMACS & PD v1.2.0; cuPotential crashes)."""
+    fig, (ax_bulk, ax_drop) = plt.subplots(1, 2, figsize=(13.2, 5.3), sharey=True)
 
     def max_err_1nm(eng, case):
         if (eng, case) not in curves_a:
@@ -416,89 +424,89 @@ def make_fig4_pareto(curves_a, rows_b):
         m = d >= 1.5
         return float(np.max(np.abs(nf2[m] - exact_ar_force(d[m]))))
 
-    def hr_ns_1nm(sys_name, eng, mode):
-        pts = [float(r["hour_per_ns"]) for r in rows_b
+    def sps_1nm(sys_name, eng, mode):
+        pts = [float(r["steps_per_s"]) for r in rows_b
                if r["system"] == sys_name and r["engine"] == eng and r["mode"] == mode and abs(float(r["rc_nm"]) - 1.0) < 1e-6]
         return pts[0] if pts else None
 
     points_bulk = [
         ("GROMACS 2026.2\nLJPME fs=0.12 (CPU)", "gromacs_2026.2", "ljpme_fs0.12_rtol0.01_rc1.0",
-         "gromacs_2026.2_gpu", "ljpme_fs012", "#EF8A62", "s", (12, 16), True),
+         "gromacs_2026.2_gpu", "ljpme_fs012", "#EF8A62", "s", (0, 20), False),
         ("GROMACS 2026.2\nLJPME fs=0.06 (CPU)", "gromacs_2026.2", "ljpme_fs0.06_rtol0.01_rc1.0",
-         "gromacs_2026.2_gpu", "ljpme_fs006", "#B2182B", "s", (-10, 18), False),
+         "gromacs_2026.2_gpu", "ljpme_fs006", "#B2182B", "s", (12, 0), False),
         ("OpenMM + cuPotential\nPME tol=5e-4", "openmm_cupo_0.3.5", "cupo_pme_tol5e-4_rc1.0",
-         "openmm_cupo_0.3.5", "pme_ljpme5e4", "#BA68C8", "X", (36, 4), True),
+         "openmm_cupo_0.3.5", "pme_ljpme5e4", "#BA68C8", "X", (-22, -2), True),
         ("OpenMM + cuPotential\nProlate tol=5e-4", "openmm_cupo_0.3.5", "cupo_prolate_tol5e-4_rc1.0",
-         "openmm_cupo_0.3.5", "prolate_ljpme5e4", "#7F3C8D", "P", (30, 26), True),
-        ("PD v1.0.5 DispPME\nfs=0.12 (iso-GMX)", "pd_v1.0.5_f32", "dpme_p4_fs0.12_rtol0.01_rc1.0",
-         "pd_v1.0.5_csvr", "dpme_p4_fs0.12", "#332288", "v", (8, 46), True),
-        ("PD v1.0.5 DispPME\nfs=0.06 (iso-GMX)", "pd_v1.0.5_f32", "dpme_p4_fs0.06_rtol0.01_rc1.0",
-         "pd_v1.0.5_csvr", "dpme_p4_fs0.06", "#5E4FA2", "v", (22, -16), True),
-        ("PD v1.0.5 DispESP\ntol=5e-4 (iso-cuPo)", "pd_v1.0.5_f32", "desp_auto_tol0.0005_rc1.0",
-         "pd_v1.0.5_baoab", "desp_auto0.0005", "#009E73", "o", (42, -2), True),
-        ("PD v1.0.5 DispESP\ntol=1e-4 (Default)", "pd_v1.0.5_f32", "desp_auto_tol0.0001_rc1.0",
-         "pd_v1.0.5_baoab", "desp_auto0.0001", "#0072B2", "*", (14, 0), False),
-        ("PD v1.0.5 DispESP\ntol=1e-5 (0 neg pts)", "pd_v1.0.5_f32", "desp_auto_tol1.0e-5_rc1.0",
-         "pd_v1.0.5_baoab", "desp_auto1.0e-5", "#56B4E9", "*", (14, 0), False),
+         "openmm_cupo_0.3.5", "prolate_ljpme5e4", "#7F3C8D", "P", (-16, 28), True),
+        ("PD v1.2.0 DispPME\nfs=0.12 (iso-GMX)", "pd_v1.2.0_f32", "dpme_p4_fs0.12_rtol0.01_rc1.0",
+         "pd_v1.2.0_csvr", "dpme_p4_fs0.12", "#332288", "v", (-32, -16), True),
+        ("PD v1.2.0 DispPME\nfs=0.06 (iso-GMX)", "pd_v1.2.0_f32", "dpme_p4_fs0.06_rtol0.01_rc1.0",
+         "pd_v1.2.0_csvr", "dpme_p4_fs0.06", "#5E4FA2", "v", (-16, -24), True),
+        ("PD v1.2.0 DispESP\ntol=5e-4 (P=5, iso-cuPo)", "pd_v1.2.0_f32", "desp_auto_tol0.0005_rc1.0",
+         "pd_v1.2.0_baoab", "desp_auto0.0005", "#009E73", "o", (-14, 14), True),
+        ("PD v1.2.0 DispESP\ntol=1e-4 (P=6, Default)", "pd_v1.2.0_f32", "desp_auto_tol0.0001_rc1.0",
+         "pd_v1.2.0_baoab", "desp_auto0.0001", "#0072B2", "*", (-16, -6), False),
+        ("PD v1.2.0 DispESP\ntol=1e-5 (P=7, 0 neg)", "pd_v1.2.0_f32", "desp_auto_tol1.0e-5_rc1.0",
+         "pd_v1.2.0_baoab", "desp_auto1.0e-5", "#56B4E9", "*", (-14, 0), False),
     ]
 
     points_drop = [
         ("GROMACS 2026.2\nLJPME fs=0.12 (CPU)", "gromacs_2026.2", "ljpme_fs0.12_rtol0.01_rc1.0",
          "gromacs_2026.2_gpu", "ljpme_fs012", "#EF8A62", "s", (0, 20), False),
         ("GROMACS 2026.2\nLJPME fs=0.06 (CPU)", "gromacs_2026.2", "ljpme_fs0.06_rtol0.01_rc1.0",
-         "gromacs_2026.2_gpu", "ljpme_fs006", "#B2182B", "s", (-10, 18), False),
-        ("PD v1.0.5 DispPME\nfs=0.12 (iso-GMX)", "pd_v1.0.5_f32", "dpme_p4_fs0.12_rtol0.01_rc1.0",
-         "pd_v1.0.5_csvr", "dpme_p4_fs0.12", "#332288", "v", (12, 4), False),
-        ("PD v1.0.5 DispPME\nfs=0.06 (iso-GMX)", "pd_v1.0.5_f32", "dpme_p4_fs0.06_rtol0.01_rc1.0",
-         "pd_v1.0.5_csvr", "dpme_p4_fs0.06", "#5E4FA2", "v", (12, 0), False),
-        ("PD v1.0.5 DispESP\ntol=5e-4 (P=4)", "pd_v1.0.5_f32", "desp_auto_tol0.0005_rc1.0",
-         "pd_v1.0.5_baoab", "desp_auto0.0005", "#009E73", "o", (12, -12), False),
-        ("PD v1.0.5 DispESP\ntol=1e-4 (Default)", "pd_v1.0.5_f32", "desp_auto_tol0.0001_rc1.0",
-         "pd_v1.0.5_baoab", "desp_auto0.0001", "#0072B2", "*", (13, 4), False),
-        ("PD v1.0.5 DispESP\ntol=1e-5 (0 neg pts)", "pd_v1.0.5_f32", "desp_auto_tol1.0e-5_rc1.0",
-         "pd_v1.0.5_baoab", "desp_auto1.0e-5", "#56B4E9", "*", (13, 0), False),
+         "gromacs_2026.2_gpu", "ljpme_fs006", "#B2182B", "s", (12, 0), False),
+        ("PD v1.2.0 DispPME\nfs=0.12 (iso-GMX)", "pd_v1.2.0_f32", "dpme_p4_fs0.12_rtol0.01_rc1.0",
+         "pd_v1.2.0_csvr", "dpme_p4_fs0.12", "#332288", "v", (-12, 16), False),
+        ("PD v1.2.0 DispPME\nfs=0.06 (iso-GMX)", "pd_v1.2.0_f32", "dpme_p4_fs0.06_rtol0.01_rc1.0",
+         "pd_v1.2.0_csvr", "dpme_p4_fs0.06", "#5E4FA2", "v", (-12, -4), False),
+        ("PD v1.2.0 DispESP\ntol=5e-4 (P=5)", "pd_v1.2.0_f32", "desp_auto_tol0.0005_rc1.0",
+         "pd_v1.2.0_baoab", "desp_auto0.0005", "#009E73", "o", (-14, 10), True),
+        ("PD v1.2.0 DispESP\ntol=1e-4 (P=6, Default)", "pd_v1.2.0_f32", "desp_auto_tol0.0001_rc1.0",
+         "pd_v1.2.0_baoab", "desp_auto0.0001", "#0072B2", "*", (-16, -4), False),
+        ("PD v1.2.0 DispESP\ntol=1e-5 (P=7, 0 neg)", "pd_v1.2.0_f32", "desp_auto_tol1.0e-5_rc1.0",
+         "pd_v1.2.0_baoab", "desp_auto1.0e-5", "#56B4E9", "*", (-14, 0), False),
     ]
 
     for ax, sys_name, pts_list, title, xlims in [
-        (ax_bulk, "bulk_4096",    points_bulk, "(a) Bulk 4.967³ nm at rc = 1.0 nm (All 3 Packages)", (0.010, 1.5)),
-        (ax_drop, "droplet_4096", points_drop, "(b) Droplet 10.0³ nm at rc = 1.0 nm (Inhomogeneous)", (0.011, 16.0)),
+        (ax_bulk, "bulk_4096",    points_bulk, "(a) Bulk 4.967³ nm at rc = 1.0 nm (All 3 Packages)", (160, 16500)),
+        (ax_drop, "droplet_4096", points_drop, "(b) Droplet 10.0³ nm at rc = 1.0 nm (Inhomogeneous)", (12, 16500)),
     ]:
-        gmx_fsw_hr = hr_ns_1nm(sys_name, "gromacs_2026.2_gpu", "fswitch")
-        if gmx_fsw_hr:
-            ax.axvline(gmx_fsw_hr, color="#D55E00", ls="--", lw=1.2, alpha=0.85, zorder=2)
-            ax.text(gmx_fsw_hr * 1.12, 2.0e-1, f"GROMACS Force-Switch ({gmx_fsw_hr:.4f} h/ns)",
-                    fontsize=7.3, color="#B23A00", va="top", ha="left",
+        gmx_fsw_sps = sps_1nm(sys_name, "gromacs_2026.2_gpu", "fswitch")
+        if gmx_fsw_sps:
+            ax.axvline(gmx_fsw_sps, color="#D55E00", ls="--", lw=1.2, alpha=0.85, zorder=2)
+            ax.text(gmx_fsw_sps * 0.90, 2.2e-1, f"GROMACS Force-Switch\n({gmx_fsw_sps:,.0f} steps/s)",
+                    fontsize=7.2, color="#B23A00", va="top", ha="right",
                     bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#D55E00", lw=0.5, alpha=0.90))
 
         for lbl, ea, ca, eb, mb, col, mk, (dx, dy), use_arr in pts_list:
             err = max_err_1nm(ea, ca)
-            hr = hr_ns_1nm(sys_name, eb, mb)
-            if err is None or hr is None:
+            sps = sps_1nm(sys_name, eb, mb)
+            if err is None or sps is None:
                 continue
             ms = 13.5 if mk == "*" else 8.8
-            ax.scatter([hr], [err], color=col, marker=mk, s=ms**2, edgecolors="#222222", linewidths=0.7, zorder=8)
+            ax.scatter([sps], [err], color=col, marker=mk, s=ms**2, edgecolors="#222222", linewidths=0.7, zorder=8)
             ha = "right" if dx < 0 else ("center" if dx == 0 else "left")
             is_pd = lbl.startswith("PD ")
             arr = dict(arrowstyle="-", color="#777777", lw=0.65, shrinkA=0, shrinkB=4) if use_arr else None
-            ax.annotate(lbl, (hr, err), xytext=(dx, dy), textcoords="offset points",
+            ax.annotate(lbl, (sps, err), xytext=(dx, dy), textcoords="offset points",
                         fontsize=7.3, ha=ha, va="center", arrowprops=arr,
                         fontweight=("bold" if is_pd and "DispESP" in lbl else "normal"),
                         color=("#004B7A" if is_pd else "#222222"))
 
-        ax.axhspan(1e-6, 5e-5, color="#E8F5E9", alpha=0.42, zorder=0)
+        ax.axhspan(7e-7, 5e-5, color="#E8F5E9", alpha=0.42, zorder=0)
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.set_xlim(*xlims)
-        ax.set_ylim(1e-6, 3e-1)
-        ax.set_xlabel("NVT Wall Time at rc = 1.0 nm  [hour / ns]   (← faster)")
+        ax.set_ylim(7e-7, 3e-1)
+        ax.set_xlabel("NVT Throughput at rc = 1.0 nm  [steps / s]   (→ faster)")
         ax.set_title(title, pad=8)
         ax.grid(True, which="both", alpha=0.25)
 
     ax_bulk.set_ylabel("Two-Argon Peak Error (d ≥ 1.5 nm)  [kJ/(mol nm)]   (↓ better)")
-    ax_bulk.text(1.35, 1.4e-6, "Ideal regime: < 5×10⁻⁵ error\n+ full GPU speed",
-                 fontsize=7.6, color="#1B5E20", fontweight="bold", ha="right", va="bottom")
-    ax_drop.text(14.0, 1.4e-6, "OpenMM + cuPotential 0.3.5 crashes\non 10³ nm droplet (CUDA __trap)",
-                 fontsize=7.6, color="#5A2A66", fontweight="bold", ha="right", va="bottom",
+    ax_bulk.text(200, 1.0e-6, "Target regime: < 5×10⁻⁵ error\n+ full GPU throughput (bottom-right)",
+                 fontsize=7.5, color="#1B5E20", fontweight="bold", ha="left", va="bottom")
+    ax_drop.text(16, 1.0e-6, "OpenMM + cuPotential 0.3.5 crashes\non 10³ nm droplet (CUDA __trap)",
+                 fontsize=7.5, color="#5A2A66", fontweight="bold", ha="left", va="bottom",
                  bbox=dict(boxstyle="round,pad=0.25", fc="#F3E5F5", ec="#BA68C8", lw=0.6))
 
     fig.suptitle("Speed–Accuracy Pareto Frontier (rc = 1.0 nm, RTX 3090): Resolving the Carlson et al. Section S6 Dilemma",

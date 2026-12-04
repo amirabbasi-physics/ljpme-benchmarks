@@ -1,5 +1,5 @@
 # Panel C (Carlson et al. JPCL 2024 SI Fig. S5c & Table S6):
-# ParticleDynamics v1.0.5 GPU liquid-vapor surface tension gamma_lv of pure SPC/E water
+# ParticleDynamics v1.2.0 GPU liquid-vapor surface tension gamma_lv of pure SPC/E water
 # on the shared 2,700-water planar slab (4.50 x 4.50 x 16.00 nm, T = 300 K, dt = 2 fs, SETTLE).
 
 using CUDA
@@ -15,7 +15,7 @@ const SC = ParticleDynamics.SimulationCore
 const ES = ParticleDynamics.Electrostatics
 const WF = ParticleDynamics.Workflow
 
-const WORKDIR = "/tmp/pd-s6/panel_c"
+const WORKDIR = get(ENV, "PD_S6_PANEL_C_DIR", "/tmp/pd-s6/panel_c")
 const OUTCSV  = joinpath(WORKDIR, "panel_c_pd.csv")
 
 const NA_MOL        = 6.02214076e23
@@ -212,7 +212,8 @@ function run_pd_gamma(tag::String, data, mode::String, rc::Float64;
     CUDA.synchronize()
     elapsed = (time_ns() - t0) * 1e-9
 
-    ns_day = (prod_steps / elapsed) * dt * 86.4
+    steps_s = prod_steps / elapsed
+    ns_day = steps_s * dt * 86.4
     g_mean, g_sem = block_stats(gammas; nblocks=10)
     t_mean = mean(temps)
     em = ES.solver_mesh(st.electrostatics)
@@ -223,14 +224,14 @@ function run_pd_gamma(tag::String, data, mode::String, rc::Float64;
         "lj=$(dm[1])x$(dm[2])x$(dm[3])_dual=$(dual)"
     rc_inv2 = (mode == "desp" || mode == "dpme") ? 0.0 : 1.0 / (rc * rc)
 
-    @printf("PD v1.0.5 %-28s | gamma = %6.2f ± %4.2f mN/m | T = %6.2f K | %6.1f ns/d | %s\n",
-            tag, g_mean, g_sem, t_mean, ns_day, mesh_str)
+    @printf("PD v1.2.0 %-28s | gamma = %6.2f ± %4.2f mN/m | T = %6.2f K | %7.1f steps/s | %s\n",
+            tag, g_mean, g_sem, t_mean, steps_s, mesh_str)
     flush(stdout)
 
     sim = nothing; st = nothing; GC.gc(); CUDA.reclaim()
-    return (engine="pd_v1.0.5_f32", case=tag, mode=mode, rc=rc, rc_inv2=rc_inv2,
+    return (engine="pd_v1.2.0_f32", case=tag, mode=mode, rc=rc, rc_inv2=rc_inv2,
             tol=tol, mesh=mesh_str, prod_ns=prod_steps * dt / 1000.0, n_samples=n_samples,
-            gamma_mNm=g_mean, gamma_sem=g_sem, T_K=t_mean, ns_day=ns_day)
+            gamma_mNm=g_mean, gamma_sem=g_sem, T_K=t_mean, steps_s=steps_s, ns_day=ns_day)
 end
 
 function main()
@@ -252,11 +253,11 @@ function main()
     push!(rows, run_pd_gamma("pd_dpme_fs0.10_rt1e-3_rc1", data, "dpme", 1.00; tol=1e-3, mesh=(45, 45, 160), rtol_lj=0.001))
 
     open(OUTCSV, "w") do io
-        println(io, "engine,case,mode,rc_nm,rc_inv2,tol,mesh,prod_ns,n_samples,gamma_mNm,gamma_sem_mNm,T_K,ns_per_day")
+        println(io, "engine,case,mode,rc_nm,rc_inv2,tol,mesh,prod_ns,n_samples,gamma_mNm,gamma_sem_mNm,T_K,steps_per_s")
         for r in rows
             @printf(io, "%s,%s,%s,%.2f,%.6f,%.6g,%s,%.2f,%d,%.4f,%.4f,%.3f,%.2f\n",
                     r.engine, r.case, r.mode, r.rc, r.rc_inv2, r.tol, r.mesh,
-                    r.prod_ns, r.n_samples, r.gamma_mNm, r.gamma_sem, r.T_K, r.ns_day)
+                    r.prod_ns, r.n_samples, r.gamma_mNm, r.gamma_sem, r.T_K, r.steps_s)
         end
     end
     println("Wrote $(length(rows)) rows to $OUTCSV")

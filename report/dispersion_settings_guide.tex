@@ -29,7 +29,7 @@
   linkcolor=navy,
   urlcolor=accent,
   citecolor=navy,
-  pdftitle={Long-Range 1/r6 Dispersion Settings Guide for ParticleDynamics},
+  pdftitle={Long-Range 1/r6 Dispersion Settings Guide for ParticleDynamics v1.2.0},
   pdfauthor={Amir Abbasi}
 }
 
@@ -52,30 +52,30 @@
 \begin{@twocolumnfalse}
 \vspace*{-12pt}
 {\noindent\fontsize{12.6}{14.6}\selectfont\bfseries\color{navy}%
-Long-Range $1/r^6$ Dispersion in ParticleDynamics:\\
+Long-Range $1/r^6$ Dispersion in ParticleDynamics v1.2.0:\\
 Two-Particle Force-Error Horizons, GPU Efficiency, and Recommended Settings}
 \vspace{2.5pt}
 
-{\noindent\footnotesize\textbf{Amir Abbasi} \hfill December 2, 2026 \quad$\cdot$\quad Data, scripts \& full report: \href{\repoURL}{\texttt{github.com/amirabbasi-physics/ljpme-benchmarks}}}
+{\noindent\footnotesize\textbf{Amir Abbasi} \hfill December 4, 2026 \quad$\cdot$\quad Data, scripts \& full report: \href{\repoURL}{\texttt{github.com/amirabbasi-physics/ljpme-benchmarks}}}
 \vspace{3.5pt}
 
 \noindent\fcolorbox{rulecol}{tint}{%
 \begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
 \fontsize{7.8}{9.3}\selectfont\setlength{\parskip}{1.4pt}
 \textbf{\color{navy}Summary.}
-Selecting lattice-dispersion (LJPME) parameters for interfacial simulations requires balancing long-range $1/r^6$ force fidelity against GPU speed.
-We sweep \PD{}~v1.0.5 \texttt{DispersionESP} across five real-space cutoffs ($r_c = 0.70$--$1.50\text{ nm}$) and eight tolerances ($\mathrm{tol} = 10^{-3}$--$10^{-6}$, window orders $P = 4$--$8$), alongside GROMACS-style \texttt{DispersionPME} baselines, measuring phase-invariant two-particle relative force errors and NVIDIA RTX~3090 throughput on bulk water, planar liquid--vapor slabs, and vacuum droplets.
-\textbf{(1)}~The distance $R_{\mathrm{acc}}(5\%)$ up to which the long-range force stays within $5\%$ of exact collapses universally across cutoffs onto $R_{\mathrm{acc}}(5\%)/r_c \approx 1.82$ ($\mathrm{tol}=10^{-4}$, $P=6$), $2.81$ ($\mathrm{tol}=3\times10^{-5}$, $P=7$), and $3.04$ ($\mathrm{tol}=3\times10^{-6}$, $P=8$), with \texttt{Float32} matching \texttt{Float64} out to $3$--$4\text{ nm}$.
-\textbf{(2)}~Because \texttt{DispersionESP} runs on a fused GPU dual-mesh, the recommended interfacial preset \texttt{DispersionESP(real\_cutoff=1.00, tolerance=3e-5)} keeps error below $5\%$ out to $2.86\text{ nm}$ ($1\%$ to $2.26\text{ nm}$, zero repulsive sign flips past $4.0\text{ nm}$) while sustaining \textbf{1{,}291~ns/day} on a 2{,}700-water planar slab (\textbf{75\%} of truncated force-switch speed; \textbf{13.5$\times$} faster than \GMX{} LJPME) and \textbf{1{,}031~ns/day} on a $10^3\text{ nm}^3$ vacuum droplet (\textbf{305$\times$} faster than \GMX{} $h=0.06\text{ nm}$).
-\textbf{(3)}~Table~\ref{tab:recs} maps target accurate distances ($1.5$--$4.0\text{ nm}$) directly to Pareto-optimal \texttt{DispersionESP} settings.
+Selecting lattice-dispersion (LJPME) parameters for interfacial simulations requires balancing long-range $1/r^6$ force accuracy against GPU step rate.
+We sweep \PD{}~v1.2.0 \texttt{DispersionESP} (fewest-PSWF $C^2$ radial split paired with charge- and dipole-conserving $B_2 * g$ prolate windows) across five real-space cutoffs ($r_c = 0.70$--$1.50\text{ nm}$) and eight tolerances ($\mathrm{tol} = 10^{-3}$--$10^{-6}$, window orders $P = 5$--$8$), alongside GROMACS-style \texttt{DispersionPME} baselines, measuring phase-invariant two-particle relative force errors and NVIDIA RTX~3090 throughput (in \texttt{steps/s}) on bulk water, planar liquid--vapor slabs, and vacuum droplets.
+\textbf{(1)}~The distance $R_{\mathrm{acc}}(5\%)$ up to which the long-range force stays within $5\%$ of exact collapses across cutoffs onto $R_{\mathrm{acc}}(5\%)/r_c \approx 1.67$ ($\mathrm{tol}=10^{-3}$, $P=5$), $2.36$ ($\mathrm{tol}=10^{-4}$, $P=6$ default), $2.91$ ($\mathrm{tol}=10^{-5}$, $P=7$), and $3.36$ ($\mathrm{tol}=3\times10^{-6}$, $P=8$), with \texttt{Float32} matching \texttt{Float64} identically through $P=7$.
+\textbf{(2)}~Because \PD{}~v1.2.0 executes single-tile dual-mesh $P=5,6$ kernels with heavy-atom compaction, the recommended interfacial setting \texttt{DispersionESP(real\_cutoff=1.20, tolerance=1e-4)} ($P=6$) keeps error below $5\%$ out to $2.78\text{ nm}$ ($1\%$ to $1.96\text{ nm}$, zero repulsive sign flips past $4.0\text{ nm}$) while sustaining \textbf{8{,}503~steps/s} on a 2{,}700-water planar slab (\textbf{84\%} of truncated force-switch speed; \textbf{15.4$\times$} faster than \GMX{} LJPME) and \textbf{5{,}949~steps/s} on a $10^3\text{ nm}^3$ vacuum droplet (\textbf{304$\times$} faster than \GMX{} $h=0.06\text{ nm}$).
+\textbf{(3)}~Table~\ref{tab:recs} maps target accurate distances ($1.6$--$4.0\text{ nm}$) directly to Pareto-optimal \texttt{DispersionESP} settings.
 \end{minipage}}
 \vspace{6.0pt}
 
 \centering
 \includegraphics[width=\textwidth]{../figures/guide_fig1_error_and_scaling.pdf}
 \captionof{figure}{\textbf{Two-particle $1/r^6$ dispersion accuracy and universal horizon scaling.}
-\textbf{(a)}~Cumulative maximum relative force error $\varepsilon_{\mathrm{rel}}(r)$ at $r_c = 1.00\text{ nm}$ (\texttt{Float32} \texttt{:fixed64}, worst of 8 sub-grid phases) vs.\ pair separation $r$. Errors grow as $(r/r_c)^7$ as the exact $6C_6/r^7$ force drops against the mesh aliasing floor; crossing $100\%$ permits repulsive sign inversions. \texttt{DispersionESP} at $\mathrm{tol}=3\times10^{-5}$ ($P=7$, $64{\times}64{\times}128$) cuts relative error by $423\times$ at $2.5\text{ nm}$ relative to $P=4$ \texttt{DispersionPME} at $h=0.06\text{ nm}$ ($168{\times}168{\times}336$).
-\textbf{(b)}~Normalized $5\%$-accurate horizon $R_{\mathrm{acc}}(5\%)/r_c$ across $r_c\in[0.70,1.20]\text{ nm}$ collapses onto one staircase set by prolate order $P$. Open red circles (\texttt{Float64} at $r_c=1.00\text{ nm}$) match \texttt{Float32} within $2\%$.}
+\textbf{(a)}~Cumulative maximum relative force error $\varepsilon_{\mathrm{rel}}(r)$ at $r_c = 1.00\text{ nm}$ (\texttt{Float32} \texttt{:fixed64}, worst of 8 sub-grid phases) vs.\ pair separation $r$. Errors grow as $(r/r_c)^7$ as the exact $6C_6/r^7$ force drops against the mesh aliasing floor; crossing $100\%$ permits repulsive sign inversions. Default \texttt{DispersionESP} at $\mathrm{tol}=10^{-4}$ ($P=6$, $60{\times}60{\times}120$) reduces relative error at $2.5\text{ nm}$ by $168\times$ vs.\ $P=4$ \texttt{DispersionPME} at $h=0.06\text{ nm}$ ($168{\times}168{\times}336$), and $\mathrm{tol}=10^{-5}$ ($P=7$) cuts it by $524\times$.
+\textbf{(b)}~Normalized $5\%$-accurate horizon $R_{\mathrm{acc}}(5\%)/r_c$ across $r_c\in[0.70,1.20]\text{ nm}$ collapses onto one staircase set by $B_2*g$ order $P$. Open red circles (\texttt{Float64} at $r_c=1.00\text{ nm}$) match \texttt{Float32} exactly through $P=7$, with \texttt{Float32} reaching its storage floor near $3.4\,r_c$ at $P=8$.}
 \label{fig:err}
 \vspace{6.0pt}
 \end{@twocolumnfalse}
@@ -84,23 +84,23 @@ We sweep \PD{}~v1.0.5 \texttt{DispersionESP} across five real-space cutoffs ($r_
 \section{Relative Force-Error Metric and $1/r^7$ Scaling}
 \label{sec:metric}
 
-Because the dispersion force decays as $F_6(r) = 6C_6/r^7$, a tiny absolute reciprocal-mesh error that is negligible at $r = 1.0\text{ nm}$ grows by $2^7 = 128\times$ at $2.0\text{ nm}$ and $3^7 = 2{,}187\times$ at $3.0\text{ nm}$, eventually exceeding $|F_6(r)|$ and producing spurious repulsive forces (Carlson \emph{et al.}, \emph{J.~Phys.~Chem.~Lett.} 2024, \emph{15}, 6325).
-To obtain a species-independent error measure that directly answers how far out dispersion forces remain reliable, we evaluate two Argon atoms ($C_6 = 6.2647\times 10^{-3}\text{ kJ\,mol}^{-1}\text{nm}^6$) in a $10{\times}10{\times}20\text{ nm}^3$ periodic box across $r \in (r_c, 4.00\text{ nm}]$ ($\Delta r = 0.02\text{ nm}$) against the exact \texttt{Float64} periodic $1/r^6$ lattice sum $F_{6,\mathrm{exact}}^{\mathrm{PBC}}(r)$ (images $\mathbf{n}\in[-4,4]^3$; verified to $4.9\times 10^{-10}\text{ kJ/(mol}\cdot\text{nm)}$ against \texttt{Float64} \texttt{DispersionESP} at $\mathrm{tol}=10^{-8}$).
+Because the dispersion force decays as $F_6(r) = 6C_6/r^7$, a small absolute reciprocal-mesh error that is negligible at $r = 1.0\text{ nm}$ grows relative to the signal by $2^7 = 128\times$ at $2.0\text{ nm}$ and $3^7 = 2{,}187\times$ at $3.0\text{ nm}$, eventually exceeding $|F_6(r)|$ and producing spurious repulsive forces (Carlson \emph{et al.}, \emph{J.~Phys.~Chem.~Lett.} 2024, \emph{15}, 6325).
+To measure how far out dispersion forces remain accurate independent of species parameters, we evaluate two Argon atoms ($C_6 = 6.2647\times 10^{-3}\text{ kJ\,mol}^{-1}\text{nm}^6$) in a $10{\times}10{\times}20\text{ nm}^3$ periodic box across $r \in (r_c, 4.00\text{ nm}]$ ($\Delta r = 0.02\text{ nm}$) against the exact \texttt{Float64} periodic $1/r^6$ lattice sum $F_{6,\mathrm{exact}}^{\mathrm{PBC}}(r)$ (images $\mathbf{n}\in[-4,4]^3$; verified to $4.9\times 10^{-10}\text{ kJ/(mol}\cdot\text{nm)}$ against \texttt{Float64} \texttt{DispersionESP} at $\mathrm{tol}=10^{-8}$).
 
 \textbf{Phase-invariant worst-case sampling.}
-Analytical-differentiation mesh solvers carry a small grid-phase aliasing self-force that oscillates over a single mesh cell $[0, h_z)$ and can vanish or flip sign at a single fixed coordinate.
-At every separation $r$, we rigidly translate both atoms across $M = 8$ uniform sub-grid phases $\delta_m = (m/8)h_z$ and define the \emph{cumulative maximum relative force error} up to distance $R_{\max}$:
+Analytical-differentiation mesh solvers exhibit a small grid-phase aliasing self-force that oscillates across a single mesh interval $[0, h_z)$ and can vanish at one fixed coordinate.
+At each separation $r$, we rigidly translate both atoms across $M = 8$ uniform sub-grid phases $\delta_m = (m/8)h_z$ and define the \emph{cumulative maximum relative force error} up to distance $R_{\max}$:
 \begin{equation}
   \varepsilon_{\mathrm{rel}}(R_{\max}) = \max_{r \in (r_c,\, R_{\max}]}\; \max_{m \in \{0,\dots,7\}} \frac{\left|F_z^{(m)}(r) - F_{6,\mathrm{exact}}^{\mathrm{PBC}}(r)\right|}{\left|F_{6,\mathrm{exact}}^{\mathrm{PBC}}(r)\right|}.
   \label{eq:epsrel}
 \end{equation}
-From Eq.~\eqref{eq:epsrel} we extract two practical length scales:
+From Eq.~\eqref{eq:epsrel} we extract two length scales:
 \begin{itemize}[leftmargin=1.1em,itemsep=1pt,topsep=1.5pt]
   \item \textbf{Accurate force horizon $R_{\mathrm{acc}}(\tau)$:} largest distance $R_{\max} \le 4.0\text{ nm}$ where $\varepsilon_{\mathrm{rel}}(R_{\max}) \le \tau$ (evaluated at $\tau = 1\%$ and $5\%$).
-  \item \textbf{Repulsion-free horizon $R_{\mathrm{att}}$:} largest distance up to which $\min_m F_z^{(m)}(r) > 0$ (guaranteed zero repulsive sign flips).
+  \item \textbf{Repulsion-free horizon $R_{\mathrm{att}}$:} largest distance up to which $\min_m F_z^{(m)}(r) > 0$ (zero repulsive sign flips across all phases).
 \end{itemize}
-Because reciprocal forces scale linearly with $C_6$, both $\varepsilon_{\mathrm{rel}}$ and $R_{\mathrm{acc}}(\tau)$ are \textbf{independent of the LJ species} (Argon, water, alkanes, or graphene carbons).
-Dimensionally, the aliasing floor scales as $\delta F_{\mathrm{alias}} \approx \eta(P)\,6C_6/r_c^7$; dividing by $6C_6/r^7$ yields the universal collapse in Fig.~\ref{fig:err}:
+Because reciprocal dispersion forces scale linearly with $C_6$, both $\varepsilon_{\mathrm{rel}}$ and $R_{\mathrm{acc}}(\tau)$ are \textbf{independent of the LJ species} (Argon, water, alkanes, or graphitic carbons).
+Dimensionally, the aliasing floor scales as $\delta F_{\mathrm{alias}} \approx \eta(P)\,6C_6/r_c^7$; dividing by $6C_6/r^7$ yields the collapse shown in Fig.~\ref{fig:err}:
 \begin{equation}
   \varepsilon_{\mathrm{rel}}(r) \;\approx\; \eta(P)\left(\frac{r}{r_c}\right)^{\!7}
   \quad\Longrightarrow\quad
@@ -109,22 +109,22 @@ Dimensionally, the aliasing floor scales as $\delta F_{\mathrm{alias}} \approx \
 \end{equation}
 
 \newpage
-\section{Order Transitions and \texttt{Float32} Parity}
+\section{Window-Order Scaling and \texttt{Float32} Parity}
 \label{sec:order}
 
-\PD{} \texttt{DispersionESP} requires only two parameters---\texttt{real\_cutoff} ($r_c$) and \texttt{tolerance}---and selects the C$^2$ prolate split, window order $P$, and mesh spacing $h = \pi r_c / u_0(\mathrm{tol})$ automatically.
-Evaluating all 40 \texttt{Float32} ($r_c, \mathrm{tol}$) pairs and 24 \texttt{Float64} checks reveals three findings:
+\PD{}~v1.2.0 \texttt{DispersionESP} requires only \texttt{real\_cutoff} ($r_c$) and \texttt{tolerance}, automatically selecting the fewest-PSWF $C^2$ radial split, the charge- and dipole-conserving $B_2 * g$ window order $P$, and the mesh spacing $h$.
+Evaluating all 40 \texttt{Float32} ($r_c, \mathrm{tol}$) pairs and 24 \texttt{Float64} checks establishes three practical behaviors:
 
 \begin{enumerate}[leftmargin=1.2em,itemsep=1.5pt,topsep=1.5pt]
-  \item \textbf{Accuracy advances in discrete window-order steps ($P = 4 \to 8$).}
-  At $r_c = 1.00\text{ nm}$ (Fig.~\ref{fig:err}a), moving from $\mathrm{tol}=5\times10^{-4}$ ($P=4$) to $10^{-4}$ ($P=6$, default) extends $R_{\mathrm{acc}}(5\%)$ from $1.00$ to $1.78\text{ nm}$ and $R_{\mathrm{att}}$ from $1.48$ to $2.80\text{ nm}$. Stepping to $\mathrm{tol}=3\times10^{-5}$ ($P=7$) extends $R_{\mathrm{acc}}(5\%)$ to $2.86\text{ nm}$ and pushes $R_{\mathrm{att}}$ past $4.00\text{ nm}$, dropping $\varepsilon_{\mathrm{rel}}(2.5\text{ nm})$ from $47.5\%$ to $2.16\%$.
-  \item \textbf{Pick the upper tolerance edge of each order tier.}
-  Within a fixed order $P$ (e.g.\ $\mathrm{tol}=3\times10^{-5}$ vs.\ $10^{-5}$, both $P=7$; or $3\times10^{-6}$ vs.\ $10^{-6}$, both $P=8$), tightening \texttt{tolerance} without incrementing $P$ refines the grid ($64{\times}64{\times}128 \to 70{\times}70{\times}140$) while slightly worsening aliasing ($R_{\mathrm{acc}}(5\%): 2.86 \to 2.72\text{ nm}$). The optimal tolerances are the order-entry values: \textbf{$\mathrm{tol}\in\{5\times10^{-4},\; 10^{-4},\; 3\times10^{-5},\; 3\times10^{-6}\}$}.
-  \item \textbf{Production \texttt{Float32} matches \texttt{Float64} out to $3$--$4\text{ nm}$.}
-  Across $r_c = 0.70$, $1.00$, and $1.50\text{ nm}$, \texttt{Float32} (\texttt{:fixed64}) reproduces \texttt{Float64} $R_{\mathrm{acc}}(5\%)$ identically through $P=7$ and within $2\%$ at $P=8$ (Fig.~\ref{fig:err}b). Double precision is unnecessary for interfacial dispersion tails.
+  \item \textbf{Accuracy advances cleanly with window order ($P = 5 \to 8$).}
+  At $r_c = 1.00\text{ nm}$ (Fig.~\ref{fig:err}a), moving from $\mathrm{tol}=10^{-3}$ ($P=5$) to the default $\mathrm{tol}=10^{-4}$ ($P=6$, $60{\times}60{\times}120$) extends $R_{\mathrm{acc}}(5\%)$ from $1.74$ to $2.46\text{ nm}$ and $R_{\mathrm{att}}$ from $2.58$ to $3.94\text{ nm}$, dropping $\varepsilon_{\mathrm{rel}}(2.5\text{ nm})$ from $68.8\%$ to $5.44\%$. Stepping to $\mathrm{tol}=10^{-5}$ ($P=7$) extends $R_{\mathrm{acc}}(5\%)$ to $3.02\text{ nm}$ and $R_{\mathrm{att}} > 4.00\text{ nm}$ ($\varepsilon_{\mathrm{rel}}(2.5\text{ nm}) = 1.74\%$).
+  \item \textbf{Default $\mathrm{tol}=10^{-4}$ ($P=6$) dominates $\mathrm{tol}=5\times10^{-4}$ ($P=5$).}
+  At $r_c=1.00\text{ nm}$, $\mathrm{tol}=5\times10^{-4}$ stays at $P=5$ with a finer $80{\times}80{\times}150$ mesh ($40^3$ in bulk), whereas $\mathrm{tol}=10^{-4}$ promotes to $P=6$ on a $2.37\times$ smaller $60{\times}60{\times}120$ mesh ($30^3$ in bulk). With v1.2.0's single-tile dual-mesh $P=6$ kernels, $\mathrm{tol}=10^{-4}$ is both \textbf{faster} in bulk ($8{,}238$ vs.\ $7{,}435\text{ steps/s}$) and \textbf{7.0$\times$ more accurate} at $2.5\text{ nm}$ ($5.44\%$ vs.\ $38.2\%$).
+  \item \textbf{\texttt{Float32} matches \texttt{Float64} identically through $P=7$.}
+  Across $r_c = 0.70$, $1.00$, and $1.50\text{ nm}$, \texttt{Float32} (\texttt{:fixed64}) reproduces \texttt{Float64} $R_{\mathrm{acc}}(5\%)$ to the $0.02\text{ nm}$ scan resolution through $\mathrm{tol}=10^{-5}$ ($P=7$; Fig.~\ref{fig:err}b). Only at $P=8$ ($\mathrm{tol}\le 3\times10^{-6}$, $\varepsilon_{\mathrm{rel}} \sim 10^{-3}$) does \texttt{Float32} meet its rounding floor near $3.4\,r_c$.
 \end{enumerate}
 
-\emph{Short-range $C_{12}/r^{12}$ cutoff note:} As in all LJPME methods, only $-C_6/r^6$ is lattice-summed while $+C_{12}/r^{12}$ is truncated at $r_c$. For Argon, the omitted $12C_{12}/r_c^{13}$ term at $r=r_c$ is $2.75\%$ of the pair force at $r_c=0.70\text{ nm}$, $0.31\%$ at $1.00\text{ nm}$, and $0.008\%$ at $1.50\text{ nm}$.
+\emph{Short-range $C_{12}/r^{12}$ cutoff note:} As in all LJPME implementations, only $-C_6/r^6$ is lattice-summed while $+C_{12}/r^{12}$ is truncated at $r_c$. For Argon, the omitted $12C_{12}/r_c^{13}$ term at $r=r_c$ is $2.75\%$ of the pair force at $r_c=0.70\text{ nm}$, $0.31\%$ at $1.00\text{ nm}$, and $0.008\%$ at $1.50\text{ nm}$.
 
 % ========================== PAGE 2 ==========================
 \clearpage
@@ -133,41 +133,41 @@ Evaluating all 40 \texttt{Float32} ($r_c, \mathrm{tol}$) pairs and 24 \texttt{Fl
 \vspace*{-12pt}
 \centering
 \includegraphics[width=\textwidth]{../figures/guide_fig2_pareto_throughput.pdf}
-\captionof{figure}{\textbf{GPU throughput vs.\ $5\%$-accurate dispersion horizon on one NVIDIA RTX~3090} (SPC/E water, $T=300\text{ K}$, $\Delta t=2\text{ fs}$, \texttt{CSVR} $\tau_T=0.2\text{ ps}$, \texttt{:df64} SETTLE, \texttt{:fixed64} forces, matched \texttt{ESP} + \texttt{DispersionESP} dual-mesh).
-\textbf{(a)}~Planar liquid--vapor slab ($2{,}700$ waters, $4.5{\times}4.5{\times}16.0\text{ nm}^3$). Each colored curve traces $\mathrm{tol}\in\{5\times10^{-4}, 10^{-4}, 3\times10^{-5}, 3\times10^{-6}\}$ at fixed $r_c$; the gray envelope marks the Pareto front. \texttt{DispersionESP} sustains $1{,}003$--$1{,}518\text{ ns/day}$ across $R_{\mathrm{acc}}(5\%)=1.5$--$3.8\text{ nm}$, vs.\ $473\text{ ns/day}$ for GPU \texttt{DispersionPME} ($h=0.06\text{ nm}$, $R_{\mathrm{acc}}(5\%)=1.16\text{ nm}$) and $95.7\text{ ns/day}$ for \GMX{} Fig.~S5c LJPME.
-\textbf{(b)}~Bulk ($4{,}096$ waters, $4.967^3\text{ nm}^3$) and vacuum droplet ($4{,}096$ waters, $10^3\text{ nm}^3$) Pareto fronts. At $(r_c=1.00\text{ nm}, \mathrm{tol}=3\times10^{-5})$, the droplet sustains $1{,}031\text{ ns/day}$ ($5.2\times$ faster than GPU PME $h=0.06\text{ nm}$ and $305\times$ faster than \GMX{} $h=0.06\text{ nm}$).}
+\captionof{figure}{\textbf{GPU throughput (steps/s) vs.\ $5\%$-accurate dispersion horizon on one NVIDIA RTX~3090} (SPC/E water, $T=300\text{ K}$, $\Delta t=2\text{ fs}$, \texttt{CSVR} $\tau_T=0.2\text{ ps}$, \texttt{:df64} SETTLE, \texttt{:fixed64} forces, co-gridded \texttt{ESP}+\texttt{DispersionESP} dual-mesh).
+\textbf{(a)}~Planar liquid--vapor slab ($2{,}700$ waters, $4.5{\times}4.5{\times}16.0\text{ nm}^3$). Each colored curve traces $\mathrm{tol}\in\{10^{-3}, 10^{-4}, 10^{-5}, 3\times10^{-6}\}$ at fixed $r_c$; the gray envelope marks the Pareto front. \texttt{DispersionESP} sustains $6{,}436$--$9{,}122\text{ steps/s}$ across $R_{\mathrm{acc}}(5\%)=1.6$--$4.0\text{ nm}$, vs.\ $2{,}794\text{ steps/s}$ for GPU \texttt{DispersionPME} ($h=0.06\text{ nm}$, $R_{\mathrm{acc}}(5\%)=1.16\text{ nm}$) and $554\text{ steps/s}$ for \GMX{} Fig.~S5c LJPME.
+\textbf{(b)}~Bulk ($4{,}096$ waters, $4.967^3\text{ nm}^3$) and vacuum droplet ($4{,}096$ waters, $10^3\text{ nm}^3$) Pareto fronts. At default $(r_c=1.00\text{ nm}, \mathrm{tol}=10^{-4})$, the droplet sustains $6{,}608\text{ steps/s}$ ($4.4\times$ faster than GPU PME $h=0.06\text{ nm}$ and $338\times$ faster than \GMX{} $h=0.06\text{ nm}$).}
 \label{fig:pareto}
 \vspace{6.0pt}
 
-\captionof{table}{\textbf{Recommended \texttt{DispersionESP} settings indexed by required accurate $1/r^6$ force distance} (single RTX~3090, \texttt{Float32} \texttt{:fixed64}, fused \texttt{ESP}+\texttt{DispersionESP} dual-mesh, $\Delta t=2\text{ fs}$ SPC/E water). Bottom rows give GPU \texttt{DispersionPME} ($P=4$, \texttt{rtol}=0.01) and truncated force-switch baselines at $r_c=1.00\text{ nm}$. Horizons reaching the $4.00\text{ nm}$ scan limit are marked $>4.0$.}
+\captionof{table}{\textbf{Recommended \texttt{DispersionESP} settings indexed by required accurate $1/r^6$ force distance} (single RTX~3090, \texttt{Float32} \texttt{:fixed64}, fused \texttt{ESP}+\texttt{DispersionESP} dual-mesh, $\Delta t=2\text{ fs}$ SPC/E water, throughput in \texttt{steps/s}). Bottom rows list GPU \texttt{DispersionPME} ($P=4$, \texttt{rtol}=0.01) and truncated force-switch baselines at $r_c=1.00\text{ nm}$. Horizons reaching the $4.00\text{ nm}$ scan limit are marked $\ge 4.0$.}
 \label{tab:recs}
-\fontsize{7.6}{9.2}\selectfont
-\setlength{\tabcolsep}{4.3pt}
+\fontsize{7.5}{9.1}\selectfont
+\setlength{\tabcolsep}{4.0pt}
 \begin{tabularx}{\textwidth}{@{}l X c c c c r r r r@{}}
 \toprule
-\textbf{Target Distance} & \textbf{ParticleDynamics Setting} & \textbf{$P$} & \textbf{$R_{\mathrm{acc}}(1\%)$} & \textbf{$R_{\mathrm{acc}}(5\%)$} & \textbf{$R_{\mathrm{att}}$} & \textbf{$\varepsilon_{\mathrm{rel}}(2.5)$} & \textbf{Bulk} & \textbf{Slab} & \textbf{Droplet} \\
-$R_{\mathrm{acc}}(5\%)$ & \texttt{DispersionESP(real\_cutoff, tolerance)} & & (nm) & (nm) & (nm) & (\%) & (ns/d) & (ns/d) & (ns/d) \\
+\textbf{Target Distance} & \textbf{ParticleDynamics v1.2.0 Setting} & \textbf{$P$} & \textbf{$R_{\mathrm{acc}}(1\%)$} & \textbf{$R_{\mathrm{acc}}(5\%)$} & \textbf{$R_{\mathrm{att}}$} & \textbf{$\varepsilon_{\mathrm{rel}}(2.5)$} & \textbf{Bulk} & \textbf{Slab} & \textbf{Droplet} \\
+$R_{\mathrm{acc}}(5\%)$ & \texttt{DispersionESP(real\_cutoff, tolerance)} & & (nm) & (nm) & (nm) & (\%) & (steps/s) & (steps/s) & (steps/s) \\
 \midrule
-Thermodynamics only$^\dagger$ & \texttt{(real\_cutoff=0.70, tolerance=5e-4)} & 4 & 0.70 & 0.70 & 1.00 & $5.6{\times}10^4$ & 1{,}981 & 1{,}867 & 1{,}468 \\
-$\ge 1.5\text{ nm}$ (fast slab) & \texttt{(real\_cutoff=0.85, tolerance=1e-4)} & 6 & 1.16 & 1.52 & 2.40 & 132 & 1{,}288 & 1{,}518 & 1{,}108 \\
-$\ge 1.8\text{ nm}$ (default) & \texttt{(real\_cutoff=1.00, tolerance=1e-4)} & 6 & 1.38 & 1.78 & 2.80 & 47.5 & 1{,}399 & 1{,}369 & 1{,}166 \\
-$\ge 2.3\text{ nm}$ (thin films) & \texttt{(real\_cutoff=0.85, tolerance=3e-5)} & 7 & 1.86 & 2.36 & 3.72 & 6.79 & 1{,}149 & 1{,}403 & 990 \\
+Thermodynamics only$^\dagger$ & \texttt{(real\_cutoff=0.70, tolerance=1e-3)} & 5 & 0.76 & 1.12 & 2.14 & 1{,}212 & 10{,}168 & 10{,}690 & 8{,}171 \\
+$\ge 1.9\text{ nm}$ (fast slab) & \texttt{(real\_cutoff=0.85, tolerance=1e-4)} & 6 & 1.40 & 1.98 & 3.36 & 19.1 & 9{,}073 & 9{,}002 & 6{,}387 \\
+$\ge 2.4\text{ nm}$ (default) & \texttt{(real\_cutoff=1.00, tolerance=1e-4)} & 6 & 1.64 & 2.46 & 3.94 & 5.44 & 8{,}238 & 8{,}074 & 6{,}608 \\
 \rowcolor{hirow}
-\textbf{$\ge 2.8\text{ nm}$ (sweet spot)} & \textbf{\texttt{(real\_cutoff=1.00, tolerance=3e-5)}} & \textbf{7} & \textbf{2.26} & \textbf{2.86} & \textbf{$>4.0$} & \textbf{2.16} & \textbf{1{,}082} & \textbf{1{,}291} & \textbf{1{,}031} \\
-$\ge 3.5\text{ nm}$ (thick slabs) & \texttt{(real\_cutoff=1.20, tolerance=3e-6)} & 8 & 2.92 & 3.80 & $>4.0$ & 0.30 & 912 & 1{,}003 & 902 \\
-$\ge 4.0\text{ nm}$ (reference) & \texttt{(real\_cutoff=1.50, tolerance=3e-5)} & 7 & 3.24 & $>4.0$ & $>4.0$ & 0.29 & 871 & 664 & 801 \\
+\textbf{$\ge 2.7\text{ nm}$ (sweet spot)} & \textbf{\texttt{(real\_cutoff=1.20, tolerance=1e-4)}} & \textbf{6} & \textbf{1.96} & \textbf{2.78} & \textbf{$\ge 4.0$} & \textbf{3.77} & \textbf{7{,}020} & \textbf{8{,}503} & \textbf{5{,}949} \\
+$\ge 3.0\text{ nm}$ (compact $r_c$) & \texttt{(real\_cutoff=1.00, tolerance=1e-5)} & 7 & 2.40 & 3.02 & $\ge 4.0$ & 1.74 & 4{,}763 & 7{,}242 & 5{,}266 \\
+$\ge 3.4\text{ nm}$ (thick films) & \texttt{(real\_cutoff=1.50, tolerance=1e-4)} & 6 & 2.44 & 3.44 & $\ge 4.0$ & 1.29 & 5{,}232 & 6{,}477 & 6{,}390 \\
+$\ge 4.0\text{ nm}$ (reference) & \texttt{(real\_cutoff=1.20, tolerance=3e-6)} & 8 & 3.36 & $\ge 4.0$ & $\ge 4.0$ & 0.19 & 4{,}153 & 6{,}436 & 5{,}168 \\
 \midrule
 \multicolumn{10}{@{}l}{\emph{\color{slate}Reference baselines on the exact same GPU and water boxes ($r_c = 1.00\text{ nm}$):}} \\
-GPU \texttt{DispersionPME} & \texttt{order=4, mesh\_spacing=0.12, rtol=0.01} & 4 & 1.00 & 1.00 & 1.30 & 8{,}834 & 1{,}505 & 1{,}422 & 1{,}133 \\
-GPU \texttt{DispersionPME} & \texttt{order=4, mesh\_spacing=0.06, rtol=0.01} & 4 & 1.00 & 1.16 & 1.82 & 912 & 1{,}076 & 473 & 197 \\
-Truncated \texttt{force\_switch} & \texttt{vdw\_modifier=:force\_switch} (no tail) & 4 & --- & --- & --- & 100$^\ddagger$ & 1{,}656 & 1{,}726 & 1{,}602 \\
+GPU \texttt{DispersionPME} & \texttt{order=4, mesh\_spacing=0.12, rtol=0.01} & 4 & 1.00 & 1.00 & 1.30 & 8{,}834 & 7{,}934 & 8{,}922 & 6{,}492 \\
+GPU \texttt{DispersionPME} & \texttt{order=4, mesh\_spacing=0.06, rtol=0.01} & 4 & 1.00 & 1.16 & 1.82 & 912 & 5{,}819 & 2{,}794 & 1{,}486 \\
+Truncated \texttt{force\_switch} & \texttt{vdw\_modifier=:force\_switch} (no tail) & 5 & --- & --- & --- & 100$^\ddagger$ & 9{,}015 & 10{,}139 & 10{,}243 \\
 \bottomrule
 \end{tabularx}
 \vspace{1.5pt}
 {\scriptsize\raggedright
-$^\dagger$Recovers converged SPC/E slab surface tension ($\gamma_{lv} = 62.92 \pm 0.43\text{ mN/m}$ vs.\ $\gamma_\infty = 61.88\text{ mN/m}$ in our companion report) despite single-pair oscillations.\quad
+$^\dagger$Short-cutoff dispersion recovers converged SPC/E slab surface tension (see companion Section~S6 report) while keeping real-space neighbor lists compact.\quad
 $^\ddagger$Truncated LJ has zero force ($100\%$ error) for $r \ge r_c$.\quad
-\GMX{} 2026.2 CPU-PME LJPME on the same RTX~3090 host: $95.7\text{ ns/day}$ on the slab ($h=0.10\text{ nm}$), $51.8\text{ ns/day}$ ($h=0.12\text{ nm}$) and $3.38\text{ ns/day}$ ($h=0.06\text{ nm}$) on the droplet.\par}
+\GMX{} 2026.2 CPU-PME LJPME on the same RTX~3090 host: $554\text{ steps/s}$ on the slab ($h=0.10\text{ nm}$), $300\text{ steps/s}$ ($h=0.12\text{ nm}$) and $19.6\text{ steps/s}$ ($h=0.06\text{ nm}$) on the droplet.\par}
 \vspace{6.0pt}
 \end{@twocolumnfalse}
 }]
@@ -175,31 +175,31 @@ $^\ddagger$Truncated LJ has zero force ($100\%$ error) for $r \ge r_c$.\quad
 \section{GPU Efficiency Across Geometries}
 \label{sec:perf}
 
-Figure~\ref{fig:pareto} pairs $R_{\mathrm{acc}}(5\%)$ directly against steady-state GPU throughput on three SPC/E water geometries: bulk liquid ($4{,}096$ waters, $4.967^3\text{ nm}^3$), planar liquid--vapor slab ($2{,}700$ waters, $4.50{\times}4.50{\times}16.00\text{ nm}^3$), and vacuum droplet ($4{,}096$ waters, $10.0^3\text{ nm}^3$).
-Pairing \texttt{ESP} and \texttt{DispersionESP} with the same $r_c$ and \texttt{tolerance} automatically activates \PD{}'s single-pass fused dual-mesh spread/gather kernel.
+Figure~\ref{fig:pareto} pairs $R_{\mathrm{acc}}(5\%)$ directly against steady-state GPU throughput (\texttt{steps/s}) on three SPC/E water geometries: bulk liquid ($4{,}096$ waters, $4.967^3\text{ nm}^3$), planar liquid--vapor slab ($2{,}700$ waters, $4.50{\times}4.50{\times}16.00\text{ nm}^3$), and vacuum droplet ($4{,}096$ waters, $10.0^3\text{ nm}^3$).
+Pairing \texttt{ESP} and \texttt{DispersionESP} with the same $r_c$ and \texttt{tolerance} automatically activates \PD{}~v1.2.0's single-tile fused dual-mesh spread/gather kernels with heavy-atom compaction (skipping hydrogen atoms with $c_6=0$).
 
 \begin{itemize}[leftmargin=1.1em,itemsep=1.6pt,topsep=1.5pt]
-  \item \textbf{Vacuum boxes no longer collapse throughput.}
-  Refining $P=4$ B-spline PME to $h=0.06\text{ nm}$ inflates the grid to $80{\times}80{\times}270$ on the slab and $168^3$ on the droplet, dropping even GPU \texttt{DispersionPME} to $473$ and $197\text{ ns/day}$ (and CPU-PME \GMX{} to $3.38\text{ ns/day}$ on the droplet) while achieving only $R_{\mathrm{acc}}(5\%)=1.16\text{ nm}$.
-  Because \texttt{DispersionESP} delivers spectral accuracy with coarse grids ($h \approx 0.15$--$0.17\text{ nm}$), the slab mesh remains $30{\times}30{\times}108$ and the droplet mesh remains $64^3$ at $(r_c=1.00,\mathrm{tol}=3\times10^{-5})$---fitting inside \PD{}'s shared-memory 3D pencil FFT at \textbf{1{,}291} and \textbf{1{,}031~ns/day}.
-  \item \textbf{Modest overhead vs.\ truncated LJ.}
-  On the planar slab, truncated force-switch at $r_c=1.00\text{ nm}$ runs at $1{,}726\text{ ns/day}$. Enabling exact long-range $1/r^6$ dispersion costs only $12\%$ at $(0.85, 10^{-4})$ ($1{,}518\text{ ns/day}$, $R_{\mathrm{acc}}(5\%)=1.52\text{ nm}$), $25\%$ at $(1.00, 3\times10^{-5})$ ($1{,}291\text{ ns/day}$, $2.86\text{ nm}$), and $42\%$ at $(1.20, 3\times10^{-6})$ ($1{,}003\text{ ns/day}$, $3.80\text{ nm}$).
+  \item \textbf{Vacuum boxes retain high step rates.}
+  Refining $P=4$ B-spline PME to $h=0.06\text{ nm}$ inflates the grid to $80{\times}80{\times}270$ on the slab and $168^3$ on the droplet, dropping GPU \texttt{DispersionPME} to $2{,}794$ and $1{,}486\text{ steps/s}$ (and CPU-PME \GMX{} to $19.6\text{ steps/s}$ on the droplet) while delivering only $R_{\mathrm{acc}}(5\%)=1.16\text{ nm}$.
+  Because $B_2*g$ \texttt{DispersionESP} achieves spectral accuracy on coarser grids, $(r_c=1.20,\mathrm{tol}=10^{-4})$ uses $24{\times}24{\times}80$ on the slab and $50^3$ on the droplet, fitting inside \PD{}'s shared-memory 3D pencil FFT at \textbf{8{,}503} and \textbf{5{,}949~steps/s} (and $8{,}074$ / $6{,}608\text{ steps/s}$ at default $r_c=1.00,\mathrm{tol}=10^{-4}$).
+  \item \textbf{Small overhead vs.\ truncated LJ.}
+  On the planar slab, truncated force-switch at $r_c=1.00\text{ nm}$ runs at $10{,}139\text{ steps/s}$. Enabling full long-range $1/r^6$ dispersion costs $11\%$ at $(0.85, 10^{-4})$ ($9{,}002\text{ steps/s}$, $R_{\mathrm{acc}}(5\%)=1.98\text{ nm}$), $16\%$ at $(1.20, 10^{-4})$ ($8{,}503\text{ steps/s}$, $2.78\text{ nm}$), and $37\%$ at $(1.20, 3\times10^{-6})$ ($6{,}436\text{ steps/s}$, $R_{\mathrm{acc}}(5\%)\ge 4.0\text{ nm}$).
 \end{itemize}
 
 \newpage
 \section{Practical Selection Rules}
 \label{sec:rules}
 
-To choose a defensible initial setting without running pair scans:
+To choose an initial configuration without running pair scans:
 \begin{enumerate}[leftmargin=1.2em,itemsep=1.4pt,topsep=1.5pt]
-  \item \textbf{Size $r_c$ directly from Eq.~\eqref{eq:scaling}:} Pick the maximum distance $R_{\max}$ at which pairwise $1/r^6$ forces must stay within $5\%$ (e.g.\ film thickness, membrane spacing, or wetting range). Set $r_c \approx R_{\max}/2.8$ with \texttt{tolerance=3e-5} ($P=7$) for general interfacial work, or $r_c \approx R_{\max}/3.0$ with \texttt{tolerance=3e-6} ($P=8$) when $R_{\max} \ge 3.5\text{ nm}$.
-  \item \textbf{Match \texttt{ESP} and \texttt{DispersionESP} arguments:} Using the same \texttt{real\_cutoff} and \texttt{tolerance} enables fused dual-mesh execution automatically:\\[1.5pt]
-  {\scriptsize\texttt{ESP(coulomb\_prefactor=..., real\_cutoff=1.0, tolerance=3e-5)}}\\[-1pt]
-  {\scriptsize\texttt{DispersionESP(real\_cutoff=1.0, tolerance=3e-5)}}
-  \item \textbf{Default interfacial starting point:} Start with \texttt{real\_cutoff=1.00}, \texttt{tolerance=3e-5} ($P=7$, shaded row in Table~\ref{tab:recs}). It eliminates repulsive flips beyond $4.0\text{ nm}$, holds error $\le 2.2\%$ at $2.5\text{ nm}$, and runs at $>1\text{ }\mu\text{s/day}$ on bulk, slab, and droplet systems on one RTX~3090.
+  \item \textbf{Size $r_c$ directly from Eq.~\eqref{eq:scaling}:} Pick the maximum distance $R_{\max}$ at which pairwise $1/r^6$ forces must stay within $5\%$ (such as film thickness, membrane spacing, or wetting range). Set $r_c \approx R_{\max}/2.36$ with \texttt{tolerance=1e-4} ($P=6$) for the highest GPU efficiency, $r_c \approx R_{\max}/2.91$ with \texttt{tolerance=1e-5} ($P=7$) when keeping $r_c \le 1.0\text{ nm}$, or $r_c \approx R_{\max}/3.36$ with \texttt{tolerance=3e-6} ($P=8$) for $R_{\max} \ge 3.8\text{ nm}$.
+  \item \textbf{Match \texttt{ESP} and \texttt{DispersionESP} arguments:} Passing the same \texttt{real\_cutoff} and \texttt{tolerance} activates fused dual-mesh execution automatically:\\[1.5pt]
+  {\scriptsize\texttt{ESP(coulomb\_prefactor=..., real\_cutoff=1.2, tolerance=1e-4)}}\\[-1pt]
+  {\scriptsize\texttt{DispersionESP(real\_cutoff=1.2, tolerance=1e-4)}}
+  \item \textbf{Recommended starting points:} Use default \texttt{(real\_cutoff=1.00, tolerance=1e-4)} ($P=6$; $R_{\mathrm{acc}}(5\%)=2.46\text{ nm}$, $8{,}074\text{ steps/s}$ slab, $8{,}238\text{ steps/s}$ bulk) for general simulations, or \texttt{(real\_cutoff=1.20, tolerance=1e-4)} (shaded row in Table~\ref{tab:recs}; $R_{\mathrm{acc}}(5\%)=2.78\text{ nm}$, zero flips past $4.0\text{ nm}$, $8{,}503\text{ steps/s}$ slab) for interfacial work.
 \end{enumerate}
 
 \vspace{2.5pt}
-{\scriptsize\color{slate}\noindent\textbf{Reproducibility:} Measured on an idle NVIDIA RTX~3090 (driver \texttt{580.173.02}), Julia~\texttt{1.13.4}, \PD{}~\texttt{v1.0.5} (\texttt{b60c468}), \texttt{CUDA.jl~6.5.1}, \texttt{LLVM.jl~10.8.1}. All 80 force scans, 174 GPU timings, and figure scripts are archived at \href{\repoURL}{\texttt{github.com/amirabbasi-physics/ljpme-benchmarks}}.}
+{\scriptsize\color{slate}\noindent\textbf{Reproducibility:} Measured on an idle NVIDIA RTX~3090 (driver \texttt{580.173.02}), Julia~\texttt{1.13.4}, \PD{}~\texttt{v1.2.0}, \texttt{CUDA.jl~6.5.1}, \texttt{LLVM.jl~10.8.2}. All 80 force scans, 174 GPU timings, and figure scripts are archived at \href{\repoURL}{\texttt{github.com/amirabbasi-physics/ljpme-benchmarks}}.}
 
 \end{document}

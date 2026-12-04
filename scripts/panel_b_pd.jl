@@ -1,5 +1,5 @@
 # Panel B (Carlson et al. JPCL 2024 SI Fig. S5b):
-# ParticleDynamics v1.0.5 GPU NVT wall-time benchmarks on shared bulk_4096.gro (4.967^3 nm)
+# ParticleDynamics v1.2.0 GPU NVT wall-time benchmarks on shared bulk_4096.gro (4.967^3 nm)
 # and droplet_4096.gro (10.0^3 nm), sweeping rvdw in {0.9, 1.0, 1.25, 1.5, 1.75, 2.0} nm.
 # Compares both CSVR (exact match to GROMACS V-rescale) and BAOABFast (exact match to OpenMM Langevin).
 
@@ -14,7 +14,7 @@ CUDA.allowscalar(false)
 const SC = ParticleDynamics.SimulationCore
 const ES = ParticleDynamics.Electrostatics
 
-const WORKDIR = "/tmp/pd-s6/panel_b"
+const WORKDIR = get(ENV, "PD_S6_PANEL_B_DIR", "/tmp/pd-s6/panel_b")
 const OUTCSV  = joinpath(WORKDIR, "panel_b_pd.csv")
 
 const KB_GROMACS    = 0.00831446261815324
@@ -201,6 +201,12 @@ function bench_pd_case(sys_name::String, data, mode::String, thermostat::Symbol,
 
     SC.step_many!(st, spec, dtT, warmup; compute_energy=false)
     CUDA.synchronize()
+    # Brief GPU boost-clock lock before timing window
+    tw = time_ns()
+    while (time_ns() - tw) * 1e-9 < 0.5
+        SC.step_many!(st, spec, dtT, 500; compute_energy=false)
+        CUDA.synchronize()
+    end
     t0 = time_ns()
     SC.step_many!(st, spec, dtT, nsteps; compute_energy=false)
     CUDA.synchronize()
@@ -217,7 +223,7 @@ function bench_pd_case(sys_name::String, data, mode::String, thermostat::Symbol,
     steps_s = nsteps / elapsed
     ns_day = steps_s * dt * 86.4
     hr_ns = 24.0 / ns_day
-    eng_tag = "pd_v1.0.5_$(thermostat)"
+    eng_tag = "pd_v1.2.0_$(thermostat)"
     mode_tag = mode == "ljpme_auto" ? "desp_auto$(tol)" :
                mode == "ljpme_matched" ? "desp_fs$(fs)_tol$(tol)" :
                mode == "dpme_matched" ? "dpme_p4_fs$(fs)" :
